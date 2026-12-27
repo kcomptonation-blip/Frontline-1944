@@ -290,7 +290,7 @@
                 </button>
             </div>
             <div id="room-modal-hint" class="mt-2.5 text-center text-[11px] text-stone-400">
-                Host sets the map & mode for everyone. After each match ends, you return here.
+                Host sets the map, mode & lives for everyone. After each match ends, you return here.
             </div>
         </div>
     </div>
@@ -728,6 +728,8 @@
         window.roomMatchConfig = null;
 
         const tickets = { allies: 50, axis: 50 };
+        let lastSyncedTicketsAllies = 50;
+        let lastSyncedTicketsAxis = 50;
         const uavTimer = { allies: 0, axis: 0 };
         let matchTimer = 360;
         let dmgIndicatorTimer = 0;
@@ -873,8 +875,8 @@
             });
             if (window.remotePlayersList) {
                 window.remotePlayersList.forEach(p => {
-                    if (p.team === 'allies') alliesRows.push(makeRow(`${p.name} (MP)`, p.kills || 0, p.deaths || 0, false));
-                    else axisRows.push(makeRow(`${p.name} (MP)`, p.kills || 0, p.deaths || 0, false));
+                    if (p.team === 'allies') alliesRows.push(makeRow(p.name, p.kills || 0, p.deaths || 0, false));
+                    else axisRows.push(makeRow(p.name, p.kills || 0, p.deaths || 0, false));
                 });
             }
             document.getElementById('sb-allies').innerHTML = alliesRows.join('');
@@ -1554,6 +1556,7 @@
             document.getElementById('crosshair').classList.remove('hidden');
             syncSniperScope(); updateHUD(); updateKillstreakHUD();
             if (typeof window.mpSetReady === 'function') window.mpSetReady(false);
+            if (typeof window.mpSyncNow === 'function') window.mpSyncNow();
             if (canvas.requestPointerLock) canvas.requestPointerLock();
         }
         function startMatch(forcedConfig = null) {
@@ -1565,6 +1568,8 @@
                 document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('sel-active', b.dataset.mode === gameMode));
             }
             tickets.allies = 50; tickets.axis = 50;
+            lastSyncedTicketsAllies = 50;
+            lastSyncedTicketsAxis = 50;
             matchTimer = 360;
             zombieWave = 1;
             uavTimer.allies = 0; uavTimer.axis = 0;
@@ -1631,7 +1636,7 @@
             });
             if (window.remotePlayersList) {
                 window.remotePlayersList.forEach(p => {
-                    if (!p.alive) return;
+                    if (p.alive === false) return;
                     mmCtx.fillStyle = p.team === playerTeam ? '#38bdf8' : '#fb7185';
                     mmCtx.beginPath(); mmCtx.arc(toM(p.x), toM(p.z), 3.5, 0, Math.PI * 2); mmCtx.fill();
                 });
@@ -2155,6 +2160,12 @@
                 objMeshes[o.id].ring.material.color.setHex(col);
             });
 
+            if (typeof window.mpSyncTickets === 'function' && (tickets.allies !== lastSyncedTicketsAllies || tickets.axis !== lastSyncedTicketsAxis)) {
+                lastSyncedTicketsAllies = tickets.allies;
+                lastSyncedTicketsAxis = tickets.axis;
+                window.mpSyncTickets(tickets.allies, tickets.axis);
+            }
+
             for (let i = grenades.length - 1; i >= 0; i--) {
                 const g = grenades[i]; g.fuse -= dt; g.vel.y -= 20 * dt;
                 g.mesh.position.addScaledVector(g.vel, dt);
@@ -2378,11 +2389,47 @@
                 hostUid: mpUser.uid,
                 map: MAP_POOL.includes(currentCfg.map) ? currentCfg.map : MAP_POOL[Math.floor(Math.random() * MAP_POOL.length)],
                 mode: typeof gameMode !== 'undefined' ? gameMode : 'conquest',
+                ticketsAllies: typeof tickets !== 'undefined' ? tickets.allies : 50,
+                ticketsAxis: typeof tickets !== 'undefined' ? tickets.axis : 50,
                 updatedAt: Date.now()
             };
             window.roomMatchConfig = nextCfg;
             updateRoomConfigLabel(nextCfg);
             await setDoc(roomDocRef, nextCfg, { merge: true }).catch(() => {});
+        };
+
+        window.mpSyncTickets = async function (alliesLives, axisLives) {
+            if (!mpUser || !db || !roomDocRef || roomHostUid !== mpUser.uid) return;
+            await setDoc(roomDocRef, {
+                ticketsAllies: alliesLives,
+                ticketsAxis: axisLives,
+                updatedAt: Date.now()
+            }, { merge: true }).catch(() => {});
+        };
+
+        window.mpSyncNow = function () {
+            if (!mpUser || !db || !myDocRef) return;
+            const activeMatch = typeof gameState !== 'undefined' && gameState !== 'lobby' && gameState !== 'paused' && gameState !== 'ended';
+            const payload = {
+                uid: mpUser.uid,
+                name: (document.getElementById('input-callsign')?.value || (typeof callsign !== 'undefined' ? callsign : 'Soldier')).trim(),
+                team: typeof playerTeam !== 'undefined' ? playerTeam : 'allies',
+                role: typeof playerClass !== 'undefined' ? playerClass : 'rifleman',
+                ready: isReady,
+                updatedAt: Date.now()
+            };
+            if (activeMatch) {
+                payload.x = Math.round(player.pos.x * 100) / 100;
+                payload.y = Math.round(player.pos.y * 100) / 100;
+                payload.z = Math.round(player.pos.z * 100) / 100;
+                payload.yaw = Math.round(player.yaw * 1000) / 1000;
+                payload.hp = Math.round(player.hp);
+                payload.alive = Boolean(player.alive);
+                payload.downed = Boolean(player.downed);
+                payload.kills = player.kills || 0;
+                payload.deaths = player.deaths || 0;
+            }
+            setDoc(myDocRef, payload, { merge: true }).catch(() => {});
         };
 
         window.mpHostLaunchMatch = async function () {
@@ -2401,6 +2448,8 @@
                 hostUid: mpUser.uid,
                 map: chosenMap,
                 mode: chosenMode,
+                ticketsAllies: 50,
+                ticketsAxis: 50,
                 matchId,
                 startedAt: Date.now()
             };
@@ -2515,12 +2564,16 @@
                     roomHostUid = rData.hostUid || mpUser.uid;
                     window.roomMatchConfig = rData;
                     if (rData.matchId) lastStartedMatchId = rData.matchId;
+                    if (typeof rData.ticketsAllies === 'number') tickets.allies = rData.ticketsAllies;
+                    if (typeof rData.ticketsAxis === 'number') tickets.axis = rData.ticketsAxis;
                 } else {
                     roomHostUid = mpUser.uid;
                     const initialCfg = {
                         hostUid: mpUser.uid,
                         map: MAP_POOL[Math.floor(Math.random() * MAP_POOL.length)],
                         mode: typeof gameMode !== 'undefined' ? gameMode : 'conquest',
+                        ticketsAllies: 50,
+                        ticketsAxis: 50,
                         createdAt: Date.now()
                     };
                     window.roomMatchConfig = initialCfg;
@@ -2539,8 +2592,8 @@
                     z: typeof player !== 'undefined' ? player.pos.z : 0,
                     yaw: typeof player !== 'undefined' ? player.yaw : 0,
                     hp: typeof player !== 'undefined' ? player.hp : 100,
-                    alive: typeof player !== 'undefined' ? player.alive : true,
-                    downed: typeof player !== 'undefined' ? player.downed : false,
+                    alive: true,
+                    downed: false,
                     kills: typeof player !== 'undefined' ? player.kills : 0,
                     deaths: typeof player !== 'undefined' ? player.deaths : 0,
                     updatedAt: Date.now()
@@ -2559,6 +2612,14 @@
                 updateRoomConfigLabel(rData);
                 renderRoomModal();
 
+                if (rData.hostUid !== mpUser.uid) {
+                    if (typeof rData.ticketsAllies === 'number') tickets.allies = rData.ticketsAllies;
+                    if (typeof rData.ticketsAxis === 'number') tickets.axis = rData.ticketsAxis;
+                    lastSyncedTicketsAllies = tickets.allies;
+                    lastSyncedTicketsAxis = tickets.axis;
+                    if (typeof updateHUD === 'function') updateHUD();
+                }
+
                 if (rData.matchId && rData.matchId !== lastStartedMatchId && rData.hostUid !== mpUser.uid) {
                     lastStartedMatchId = rData.matchId;
                     if (typeof startMatch === 'function') startMatch(rData);
@@ -2572,7 +2633,6 @@
                 snap.forEach((d) => {
                     const p = d.data();
                     if (!p || !p.uid) return;
-                    if (Date.now() - (p.updatedAt || 0) > 25000) return;
                     roomMembers.push(p);
                     if (p.uid === mpUser.uid) return;
                     seen.add(p.uid);
@@ -2586,7 +2646,7 @@
                     }
                     if (rp) {
                         rp.data = p;
-                        rp.mesh.visible = Boolean(p.alive);
+                        rp.mesh.visible = p.alive !== false;
                         rp.mesh.position.set(p.x || 0, Math.max(0, (p.y || 1.75) - 1.75), p.z || 0);
                         rp.mesh.rotation.y = (p.yaw || 0) + Math.PI;
                         rp.mesh.rotation.x = p.downed ? -Math.PI / 2.2 : 0;
@@ -2622,28 +2682,7 @@
             }, () => {});
 
             mpSyncTimer = setInterval(() => {
-                if (!mpUser || !db || !myDocRef) return;
-                const activeMatch = typeof gameState !== 'undefined' && gameState !== 'lobby' && gameState !== 'paused' && gameState !== 'ended';
-                const payload = {
-                    uid: mpUser.uid,
-                    name: (document.getElementById('input-callsign')?.value || (typeof callsign !== 'undefined' ? callsign : 'Soldier')).trim(),
-                    team: typeof playerTeam !== 'undefined' ? playerTeam : 'allies',
-                    role: typeof playerClass !== 'undefined' ? playerClass : 'rifleman',
-                    ready: isReady,
-                    updatedAt: Date.now()
-                };
-                if (activeMatch) {
-                    payload.x = Math.round(player.pos.x * 100) / 100;
-                    payload.y = Math.round(player.pos.y * 100) / 100;
-                    payload.z = Math.round(player.pos.z * 100) / 100;
-                    payload.yaw = Math.round(player.yaw * 1000) / 1000;
-                    payload.hp = Math.round(player.hp);
-                    payload.alive = Boolean(player.alive);
-                    payload.downed = Boolean(player.downed);
-                    payload.kills = player.kills || 0;
-                    payload.deaths = player.deaths || 0;
-                }
-                setDoc(myDocRef, payload, { merge: true }).catch(() => {});
+                window.mpSyncNow();
             }, 120);
 
             window.mpOpenRoomModal();
