@@ -261,6 +261,39 @@
         </div>
     </div>
 
+    <!-- ==================== MULTIPLAYER READY-UP ROOM ==================== -->
+    <div id="room-lobby-modal" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+        <div class="ww2-panel w-full max-w-xl rounded-xl p-6 text-stone-100">
+            <div class="flex items-center justify-between border-b border-amber-500/25 pb-3 mb-4">
+                <div>
+                    <div class="text-[10px] uppercase tracking-[0.25em] text-amber-400 font-ww2">Squad Staging Area</div>
+                    <h2 class="font-ww2 text-3xl font-bold uppercase">Room <span id="room-modal-code" class="text-amber-300">EU1944</span></h2>
+                </div>
+                <button id="btn-leave-room" type="button" class="ww2-btn px-3 py-1.5 rounded font-ww2 text-xs uppercase text-red-300 border-red-400/40">Leave Room</button>
+            </div>
+
+            <div class="mb-4">
+                <div class="flex items-center justify-between text-xs text-stone-400 mb-2">
+                    <span class="font-ww2 uppercase tracking-wider">Players in Room</span>
+                    <span id="room-ready-summary" class="font-ww2 text-amber-300">0 / 0 Ready</span>
+                </div>
+                <div id="room-player-list" class="flex flex-col gap-2 max-h-60 overflow-y-auto pr-1"></div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button id="btn-toggle-ready" type="button" class="py-3 rounded-lg ww2-btn font-ww2 text-lg font-bold uppercase border-emerald-400/50 text-emerald-200">
+                    READY UP
+                </button>
+                <button id="btn-room-deploy" type="button" class="py-3 rounded-lg ww2-btn-deploy font-ww2 text-lg font-bold uppercase">
+                    DEPLOY MATCH
+                </button>
+            </div>
+            <div id="room-modal-hint" class="mt-2.5 text-center text-[11px] text-stone-400">
+                Ready up with your squad, then deploy. After each match ends, you return here.
+            </div>
+        </div>
+    </div>
+
     <!-- ==================== IN-GAME HUD ==================== -->
     <div id="hud" class="hidden fixed inset-0 z-10 pointer-events-none">
         <!-- Top Ticket, Timer & Objectives Bar -->
@@ -400,7 +433,7 @@
         <div class="ww2-panel w-full max-w-md rounded-xl p-6 text-center">
             <h2 id="end-title" class="font-ww2 text-4xl font-bold uppercase tracking-wider text-amber-300">Victory</h2>
             <p id="end-sub" class="text-sm text-stone-300 mt-1 mb-5"></p>
-            <button id="btn-play-again" type="button" class="w-full py-3 rounded-lg ww2-btn-deploy font-ww2 text-xl font-bold uppercase tracking-widest">Play Again</button>
+            <button id="btn-play-again" type="button" class="w-full py-3 rounded-lg ww2-btn-deploy font-ww2 text-xl font-bold uppercase tracking-widest">Return to Room</button>
         </div>
     </div>
 
@@ -1511,12 +1544,14 @@
             buildViewmodel(currentWeapon());
             gameState = 'playing';
             document.getElementById('lobby-screen').classList.add('hidden');
+            document.getElementById('room-lobby-modal').classList.add('hidden');
             document.getElementById('spawn-screen').classList.add('hidden');
             document.getElementById('end-screen').classList.add('hidden');
             document.getElementById('spectate-banner').classList.add('hidden');
             document.getElementById('hud').classList.remove('hidden');
             document.getElementById('crosshair').classList.remove('hidden');
             syncSniperScope(); updateHUD(); updateKillstreakHUD();
+            if (typeof window.mpSetReady === 'function') window.mpSetReady(false);
             if (canvas.requestPointerLock) canvas.requestPointerLock();
         }
         function startMatch() {
@@ -1550,6 +1585,24 @@
             startMusic();
             showPopup(`MAP: ${MAP_NAMES[nextMap] || nextMap.toUpperCase()}`, '#38bdf8');
         }
+        window.returnToRoomLobby = function () {
+            gameState = 'lobby';
+            heldFlareType = null;
+            gunner.active = false;
+            mouseDown = false;
+            nadeCharge.active = false;
+            endBulletTime();
+            if (document.pointerLockElement) document.exitPointerLock();
+            document.getElementById('hud').classList.add('hidden');
+            document.getElementById('crosshair').classList.add('hidden');
+            document.getElementById('spawn-screen').classList.add('hidden');
+            document.getElementById('pause-screen').classList.add('hidden');
+            document.getElementById('end-screen').classList.add('hidden');
+            document.getElementById('scoreboard').classList.add('hidden');
+            document.getElementById('lobby-screen').classList.remove('hidden');
+            if (typeof window.mpSetReady === 'function') window.mpSetReady(false);
+            if (typeof window.mpOpenRoomModal === 'function') window.mpOpenRoomModal();
+        };
 
         // ==================== MINIMAP ====================
         const mmCtx = document.getElementById('minimap').getContext('2d');
@@ -1612,7 +1665,7 @@
         const btnDeploy = document.getElementById('btn-deploy');
         if (btnDeploy) btnDeploy.onclick = startMatch;
         document.getElementById('btn-respawn').onclick = deployPlayer;
-        document.getElementById('btn-play-again').onclick = startMatch;
+        document.getElementById('btn-play-again').onclick = () => window.returnToRoomLobby();
         document.getElementById('btn-music-toggle').onclick = toggleMusic;
         document.getElementById('btn-pause-music').onclick = toggleMusic;
         document.getElementById('btn-main-menu').onclick = () => {
@@ -1625,7 +1678,9 @@
             document.getElementById('crosshair').classList.add('hidden');
             document.getElementById('spawn-screen').classList.add('hidden');
             document.getElementById('end-screen').classList.add('hidden');
+            document.getElementById('room-lobby-modal').classList.add('hidden');
             document.getElementById('lobby-screen').classList.remove('hidden');
+            if (typeof window.mpSetReady === 'function') window.mpSetReady(false);
             if (document.pointerLockElement) document.exitPointerLock();
         };
         document.getElementById('btn-resume').onclick = () => {
@@ -2193,7 +2248,6 @@
         import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, doc, setDoc, onSnapshot, collection, deleteDoc, addDoc, limit, query } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        // Your Frontline-1944 Firebase Config (falls back to __firebase_config if provided)
         const EMBEDDED_FIREBASE_CONFIG = {
             apiKey: "AIzaSyAkO73ZSb-ZUIJEYn74rpqU0TbgNpordjk",
             authDomain: "frontline-1944-c43e6.firebaseapp.com",
@@ -2209,6 +2263,9 @@
         let auth = null;
         let mpUser = null;
         let currentRoomCode = 'EU1944';
+        let isCreatorRoom = false;
+        let isReady = false;
+        let latestRoomPlayers = [];
         let unsubPlayers = null;
         let unsubChat = null;
         let mpSyncTimer = null;
@@ -2234,6 +2291,51 @@
             return code;
         }
 
+        function renderRoomModal() {
+            const modal = document.getElementById('room-lobby-modal');
+            const listEl = document.getElementById('room-player-list');
+            const summaryEl = document.getElementById('room-ready-summary');
+            const codeEl = document.getElementById('room-modal-code');
+            const readyBtn = document.getElementById('btn-toggle-ready');
+            if (!modal || !listEl) return;
+
+            if (codeEl) codeEl.textContent = currentRoomCode;
+            if (readyBtn) {
+                readyBtn.textContent = isReady ? 'READY ✓' : 'READY UP';
+                readyBtn.classList.toggle('sel-active', isReady);
+            }
+
+            const readyCount = latestRoomPlayers.filter(p => p.ready).length;
+            if (summaryEl) summaryEl.textContent = `${readyCount} / ${latestRoomPlayers.length} Ready`;
+
+            listEl.innerHTML = latestRoomPlayers.map(p => {
+                const isMe = mpUser && p.uid === mpUser.uid;
+                const teamColor = p.team === 'axis' ? 'text-red-400' : 'text-sky-400';
+                return `
+                    <div class="flex items-center justify-between px-3 py-2 rounded-lg bg-black/50 border ${isMe ? 'border-amber-400/60' : 'border-white/10'}">
+                        <div class="flex items-center gap-2">
+                            <span class="font-ww2 text-sm uppercase ${teamColor}">${p.name || 'Soldier'}</span>
+                            <span class="text-[10px] uppercase px-1.5 py-0.5 rounded bg-white/10 text-stone-300">${p.team || 'allies'} • ${p.role || 'rifleman'}</span>
+                        </div>
+                        <span class="font-ww2 text-xs uppercase ${p.ready ? 'text-emerald-400' : 'text-stone-400'}">${p.ready ? 'READY' : 'NOT READY'}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        window.mpOpenRoomModal = function () {
+            document.getElementById('room-lobby-modal')?.classList.remove('hidden');
+            renderRoomModal();
+        };
+
+        window.mpSetReady = async function (val) {
+            isReady = Boolean(val);
+            renderRoomModal();
+            if (mpUser && db && myDocRef) {
+                await setDoc(myDocRef, { ready: isReady, updatedAt: Date.now() }, { merge: true }).catch(() => {});
+            }
+        };
+
         async function ensureMultiplayerReady() {
             if (mpUser && db) return true;
             try {
@@ -2253,7 +2355,8 @@
                 return Boolean(mpUser);
             } catch (err) {
                 console.error('Multiplayer init error:', err);
-                setMpStatus('Auth/DB Error (Check Firebase)', '#f87171');
+                const code = err?.code || 'AUTH/DB ERROR';
+                setMpStatus(`${code} (CHECK FIREBASE)`, '#f87171');
                 return false;
             }
         }
@@ -2279,6 +2382,22 @@
             } catch (e) {}
         };
 
+        async function leaveRoom() {
+            if (mpUser && db && myDocRef) {
+                await deleteDoc(myDocRef).catch(() => {});
+            }
+            if (unsubPlayers) { unsubPlayers(); unsubPlayers = null; }
+            if (unsubChat) { unsubChat(); unsubChat = null; }
+            if (mpSyncTimer) { clearInterval(mpSyncTimer); mpSyncTimer = null; }
+            myDocRef = null;
+            chatColRef = null;
+            isReady = false;
+            latestRoomPlayers = [];
+            clearRemotePlayers();
+            document.getElementById('room-lobby-modal')?.classList.add('hidden');
+            setMpStatus(mpUser ? 'Online (Ready)' : 'Offline', mpUser ? '#4ade80' : '#a8a29e');
+        }
+
         async function connectToRoom(code, isCreator = false) {
             const cleanCode = (code || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
             if (!cleanCode) {
@@ -2295,6 +2414,8 @@
             clearRemotePlayers();
 
             currentRoomCode = cleanCode;
+            isCreatorRoom = isCreator;
+            isReady = false;
             if (roomDisplayEl) roomDisplayEl.textContent = cleanCode;
             if (joinInputEl) joinInputEl.value = cleanCode;
 
@@ -2302,32 +2423,39 @@
             myDocRef = doc(db, 'artifacts', appId, 'public', 'data', `fl44_room_${cleanCode}_players`, mpUser.uid);
             chatColRef = collection(db, 'artifacts', appId, 'public', 'data', `fl44_room_${cleanCode}_chat`);
 
-            await setDoc(myDocRef, {
-                uid: mpUser.uid,
-                name: (document.getElementById('input-callsign')?.value || 'Soldier').trim(),
-                team: typeof playerTeam !== 'undefined' ? playerTeam : 'allies',
-                role: typeof playerClass !== 'undefined' ? playerClass : 'rifleman',
-                x: typeof player !== 'undefined' ? player.pos.x : 0,
-                y: typeof player !== 'undefined' ? player.pos.y : 1.75,
-                z: typeof player !== 'undefined' ? player.pos.z : 0,
-                yaw: typeof player !== 'undefined' ? player.yaw : 0,
-                hp: typeof player !== 'undefined' ? player.hp : 100,
-                alive: typeof player !== 'undefined' ? player.alive : true,
-                downed: typeof player !== 'undefined' ? player.downed : false,
-                kills: typeof player !== 'undefined' ? player.kills : 0,
-                deaths: typeof player !== 'undefined' ? player.deaths : 0,
-                updatedAt: Date.now()
-            }, { merge: true });
+            try {
+                await setDoc(myDocRef, {
+                    uid: mpUser.uid,
+                    name: (document.getElementById('input-callsign')?.value || 'Soldier').trim(),
+                    team: typeof playerTeam !== 'undefined' ? playerTeam : 'allies',
+                    role: typeof playerClass !== 'undefined' ? playerClass : 'rifleman',
+                    ready: false,
+                    x: typeof player !== 'undefined' ? player.pos.x : 0,
+                    y: typeof player !== 'undefined' ? player.pos.y : 1.75,
+                    z: typeof player !== 'undefined' ? player.pos.z : 0,
+                    yaw: typeof player !== 'undefined' ? player.yaw : 0,
+                    hp: typeof player !== 'undefined' ? player.hp : 100,
+                    alive: typeof player !== 'undefined' ? player.alive : true,
+                    downed: typeof player !== 'undefined' ? player.downed : false,
+                    kills: typeof player !== 'undefined' ? player.kills : 0,
+                    deaths: typeof player !== 'undefined' ? player.deaths : 0,
+                    updatedAt: Date.now()
+                }, { merge: true });
+            } catch (err) {
+                console.error('Room join write error:', err);
+                setMpStatus(`${err?.code || 'DB ERROR'} (CHECK RULES)`, '#f87171');
+                return;
+            }
 
             unsubPlayers = onSnapshot(playersCol, (snap) => {
                 const seen = new Set();
                 const list = [];
-                let count = 0;
+                const roomMembers = [];
                 snap.forEach((d) => {
                     const p = d.data();
                     if (!p || !p.uid) return;
                     if (Date.now() - (p.updatedAt || 0) > 25000) return;
-                    count++;
+                    roomMembers.push(p);
                     if (p.uid === mpUser.uid) return;
                     seen.add(p.uid);
                     list.push(p);
@@ -2346,6 +2474,7 @@
                         rp.mesh.rotation.x = p.downed ? -Math.PI / 2.2 : 0;
                     }
                 });
+                latestRoomPlayers = roomMembers;
                 window.remotePlayersList = list;
                 remotePlayers.forEach((rp, uid) => {
                     if (!seen.has(uid)) {
@@ -2353,10 +2482,11 @@
                         remotePlayers.delete(uid);
                     }
                 });
-                setMpStatus(`${isCreator ? 'Hosting' : 'In'} Room ${cleanCode} • ${count} Online`, '#4ade80');
+                setMpStatus(`${isCreatorRoom ? 'Hosting' : 'In'} Room ${cleanCode} • ${roomMembers.length} Online`, '#4ade80');
+                renderRoomModal();
             }, (err) => {
                 console.error('Room players listener error:', err);
-                setMpStatus('Sync Error (Check Rules)', '#f87171');
+                setMpStatus(`${err?.code || 'SYNC ERROR'} (CHECK RULES)`, '#f87171');
             });
 
             const seenChatIds = new Set();
@@ -2374,25 +2504,30 @@
 
             mpSyncTimer = setInterval(() => {
                 if (!mpUser || !db || !myDocRef) return;
-                if (typeof gameState === 'undefined' || gameState === 'lobby') return;
-                setDoc(myDocRef, {
+                const activeMatch = typeof gameState !== 'undefined' && gameState !== 'lobby' && gameState !== 'paused' && gameState !== 'ended';
+                const payload = {
                     uid: mpUser.uid,
-                    name: typeof callsign !== 'undefined' ? callsign : 'Soldier',
+                    name: (document.getElementById('input-callsign')?.value || (typeof callsign !== 'undefined' ? callsign : 'Soldier')).trim(),
                     team: typeof playerTeam !== 'undefined' ? playerTeam : 'allies',
                     role: typeof playerClass !== 'undefined' ? playerClass : 'rifleman',
-                    x: Math.round(player.pos.x * 100) / 100,
-                    y: Math.round(player.pos.y * 100) / 100,
-                    z: Math.round(player.pos.z * 100) / 100,
-                    yaw: Math.round(player.yaw * 1000) / 1000,
-                    hp: Math.round(player.hp),
-                    alive: Boolean(player.alive),
-                    downed: Boolean(player.downed),
-                    kills: player.kills || 0,
-                    deaths: player.deaths || 0,
+                    ready: isReady,
                     updatedAt: Date.now()
-                }, { merge: true }).catch(() => {});
+                };
+                if (activeMatch) {
+                    payload.x = Math.round(player.pos.x * 100) / 100;
+                    payload.y = Math.round(player.pos.y * 100) / 100;
+                    payload.z = Math.round(player.pos.z * 100) / 100;
+                    payload.yaw = Math.round(player.yaw * 1000) / 1000;
+                    payload.hp = Math.round(player.hp);
+                    payload.alive = Boolean(player.alive);
+                    payload.downed = Boolean(player.downed);
+                    payload.kills = player.kills || 0;
+                    payload.deaths = player.deaths || 0;
+                }
+                setDoc(myDocRef, payload, { merge: true }).catch(() => {});
             }, 120);
 
+            window.mpOpenRoomModal();
             if (typeof showPopup === 'function') showPopup(`ROOM ${cleanCode} CONNECTED`, '#4ade80');
         }
 
@@ -2406,8 +2541,17 @@
         document.getElementById('btn-join-room')?.addEventListener('click', () => {
             connectToRoom(joinInputEl?.value || roomDisplayEl?.textContent || '', false);
         });
+        document.getElementById('btn-toggle-ready')?.addEventListener('click', () => {
+            window.mpSetReady(!isReady);
+        });
+        document.getElementById('btn-room-deploy')?.addEventListener('click', () => {
+            document.getElementById('room-lobby-modal')?.classList.add('hidden');
+            if (typeof startMatch === 'function') startMatch();
+        });
+        document.getElementById('btn-leave-room')?.addEventListener('click', () => {
+            leaveRoom();
+        });
 
-        // Auto-connect to Firebase Auth on lobby load so status is clear immediately
         ensureMultiplayerReady().then((ok) => {
             if (ok) setMpStatus('Online (Ready)', '#4ade80');
         });
