@@ -268,6 +268,7 @@
                 <div>
                     <div class="text-[10px] uppercase tracking-[0.25em] text-amber-400 font-ww2">Squad Staging Area</div>
                     <h2 class="font-ww2 text-3xl font-bold uppercase">Room <span id="room-modal-code" class="text-amber-300">EU1944</span></h2>
+                    <div id="room-config-label" class="text-[11px] font-ww2 uppercase tracking-wider text-sky-300 mt-0.5">Map: Random • Mode: 8v8 Conquest</div>
                 </div>
                 <button id="btn-leave-room" type="button" class="ww2-btn px-3 py-1.5 rounded font-ww2 text-xs uppercase text-red-300 border-red-400/40">Leave Room</button>
             </div>
@@ -289,7 +290,7 @@
                 </button>
             </div>
             <div id="room-modal-hint" class="mt-2.5 text-center text-[11px] text-stone-400">
-                Ready up with your squad, then deploy. After each match ends, you return here.
+                Host sets the map & mode for everyone. After each match ends, you return here.
             </div>
         </div>
     </div>
@@ -724,6 +725,7 @@
         let zombieWave = 1;
         let currentMap = 'city';
         let mouseSens = 1.0;
+        window.roomMatchConfig = null;
 
         const tickets = { allies: 50, axis: 50 };
         const uavTimer = { allies: 0, axis: 0 };
@@ -1554,9 +1556,14 @@
             if (typeof window.mpSetReady === 'function') window.mpSetReady(false);
             if (canvas.requestPointerLock) canvas.requestPointerLock();
         }
-        function startMatch() {
+        function startMatch(forcedConfig = null) {
             ensureAudio();
             callsign = (document.getElementById('input-callsign').value || 'Soldier').trim();
+            const cfg = forcedConfig || window.roomMatchConfig || null;
+            if (cfg && cfg.mode && MAP_POOL.includes(cfg.map)) {
+                gameMode = cfg.mode;
+                document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('sel-active', b.dataset.mode === gameMode));
+            }
             tickets.allies = 50; tickets.axis = 50;
             matchTimer = 360;
             zombieWave = 1;
@@ -1575,7 +1582,9 @@
             player.kills = 0; player.deaths = 0; player.score = 0; player.streak = 0;
             player.unlocked = { uav: false, art: false, air: false, gunner: false };
             player.selectedSpawn = playerTeam === 'allies' ? 'A' : 'E';
-            const nextMap = MAP_POOL[Math.floor(Math.random() * MAP_POOL.length)];
+            const nextMap = (cfg && MAP_POOL.includes(cfg.map))
+                ? cfg.map
+                : MAP_POOL[Math.floor(Math.random() * MAP_POOL.length)];
             buildMap(nextMap);
             document.getElementById('hud-map-label').textContent = MAP_NAMES[nextMap] || nextMap.toUpperCase();
             spawnBots();
@@ -1653,6 +1662,7 @@
         document.querySelectorAll('.mode-btn').forEach(btn => btn.onclick = () => {
             document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('sel-active'));
             btn.classList.add('sel-active'); gameMode = btn.dataset.mode;
+            if (typeof window.mpSyncRoomConfig === 'function') window.mpSyncRoomConfig();
         });
         document.querySelectorAll('.class-btn').forEach(btn => btn.onclick = () => {
             document.querySelectorAll('.class-btn').forEach(b => b.classList.remove('sel-active'));
@@ -1663,7 +1673,10 @@
             document.querySelectorAll('.rclass-btn').forEach(b => b.classList.toggle('sel-active', b.dataset.rclass === playerClass));
         });
         const btnDeploy = document.getElementById('btn-deploy');
-        if (btnDeploy) btnDeploy.onclick = startMatch;
+        if (btnDeploy) btnDeploy.onclick = () => {
+            if (typeof window.mpHostLaunchMatch === 'function') window.mpHostLaunchMatch();
+            else startMatch();
+        };
         document.getElementById('btn-respawn').onclick = deployPlayer;
         document.getElementById('btn-play-again').onclick = () => window.returnToRoomLobby();
         document.getElementById('btn-music-toggle').onclick = toggleMusic;
@@ -2246,7 +2259,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, onSnapshot, collection, deleteDoc, addDoc, limit, query } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, doc, setDoc, getDoc, onSnapshot, collection, deleteDoc, addDoc, limit, query } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         const EMBEDDED_FIREBASE_CONFIG = {
             apiKey: "AIzaSyAkO73ZSb-ZUIJEYn74rpqU0TbgNpordjk",
@@ -2263,12 +2276,15 @@
         let auth = null;
         let mpUser = null;
         let currentRoomCode = 'EU1944';
-        let isCreatorRoom = false;
+        let roomHostUid = null;
+        let lastStartedMatchId = null;
         let isReady = false;
         let latestRoomPlayers = [];
         let unsubPlayers = null;
+        let unsubRoomMeta = null;
         let unsubChat = null;
         let mpSyncTimer = null;
+        let roomDocRef = null;
         let myDocRef = null;
         let chatColRef = null;
         const remotePlayers = new Map();
@@ -2291,12 +2307,21 @@
             return code;
         }
 
+        function updateRoomConfigLabel(cfg) {
+            const el = document.getElementById('room-config-label');
+            if (!el) return;
+            const mapLabel = (cfg && MAP_NAMES[cfg.map]) ? MAP_NAMES[cfg.map] : 'RANDOM';
+            const modeLabel = (cfg && cfg.mode === 'zombies') ? 'ZOMBIE SURVIVAL' : '8V8 CONQUEST';
+            el.textContent = `Map: ${mapLabel} • Mode: ${modeLabel}`;
+        }
+
         function renderRoomModal() {
             const modal = document.getElementById('room-lobby-modal');
             const listEl = document.getElementById('room-player-list');
             const summaryEl = document.getElementById('room-ready-summary');
             const codeEl = document.getElementById('room-modal-code');
             const readyBtn = document.getElementById('btn-toggle-ready');
+            const deployBtn = document.getElementById('btn-room-deploy');
             if (!modal || !listEl) return;
 
             if (codeEl) codeEl.textContent = currentRoomCode;
@@ -2308,13 +2333,22 @@
             const readyCount = latestRoomPlayers.filter(p => p.ready).length;
             if (summaryEl) summaryEl.textContent = `${readyCount} / ${latestRoomPlayers.length} Ready`;
 
+            const amHost = Boolean(mpUser && roomHostUid === mpUser.uid);
+            if (deployBtn) {
+                deployBtn.textContent = amHost ? 'DEPLOY MATCH' : 'WAITING FOR HOST';
+                deployBtn.disabled = !amHost;
+                deployBtn.classList.toggle('opacity-50', !amHost);
+            }
+
             listEl.innerHTML = latestRoomPlayers.map(p => {
                 const isMe = mpUser && p.uid === mpUser.uid;
+                const isHost = p.uid === roomHostUid;
                 const teamColor = p.team === 'axis' ? 'text-red-400' : 'text-sky-400';
                 return `
                     <div class="flex items-center justify-between px-3 py-2 rounded-lg bg-black/50 border ${isMe ? 'border-amber-400/60' : 'border-white/10'}">
                         <div class="flex items-center gap-2">
                             <span class="font-ww2 text-sm uppercase ${teamColor}">${p.name || 'Soldier'}</span>
+                            ${isHost ? '<span class="text-[9px] font-ww2 uppercase px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-300 border border-amber-400/40">HOST</span>' : ''}
                             <span class="text-[10px] uppercase px-1.5 py-0.5 rounded bg-white/10 text-stone-300">${p.team || 'allies'} • ${p.role || 'rifleman'}</span>
                         </div>
                         <span class="font-ww2 text-xs uppercase ${p.ready ? 'text-emerald-400' : 'text-stone-400'}">${p.ready ? 'READY' : 'NOT READY'}</span>
@@ -2325,6 +2359,7 @@
 
         window.mpOpenRoomModal = function () {
             document.getElementById('room-lobby-modal')?.classList.remove('hidden');
+            updateRoomConfigLabel(window.roomMatchConfig);
             renderRoomModal();
         };
 
@@ -2334,6 +2369,50 @@
             if (mpUser && db && myDocRef) {
                 await setDoc(myDocRef, { ready: isReady, updatedAt: Date.now() }, { merge: true }).catch(() => {});
             }
+        };
+
+        window.mpSyncRoomConfig = async function () {
+            if (!mpUser || !db || !roomDocRef || roomHostUid !== mpUser.uid) return;
+            const currentCfg = window.roomMatchConfig || {};
+            const nextCfg = {
+                hostUid: mpUser.uid,
+                map: MAP_POOL.includes(currentCfg.map) ? currentCfg.map : MAP_POOL[Math.floor(Math.random() * MAP_POOL.length)],
+                mode: typeof gameMode !== 'undefined' ? gameMode : 'conquest',
+                updatedAt: Date.now()
+            };
+            window.roomMatchConfig = nextCfg;
+            updateRoomConfigLabel(nextCfg);
+            await setDoc(roomDocRef, nextCfg, { merge: true }).catch(() => {});
+        };
+
+        window.mpHostLaunchMatch = async function () {
+            if (!mpUser || !db || !roomDocRef) {
+                if (typeof startMatch === 'function') startMatch();
+                return;
+            }
+            if (roomHostUid && roomHostUid !== mpUser.uid) {
+                if (typeof showPopup === 'function') showPopup('ONLY THE HOST CAN LAUNCH', '#fbbf24');
+                return;
+            }
+            const chosenMap = MAP_POOL[Math.floor(Math.random() * MAP_POOL.length)];
+            const chosenMode = typeof gameMode !== 'undefined' ? gameMode : 'conquest';
+            const matchId = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+            const cfg = {
+                hostUid: mpUser.uid,
+                map: chosenMap,
+                mode: chosenMode,
+                matchId,
+                startedAt: Date.now()
+            };
+            window.roomMatchConfig = cfg;
+            lastStartedMatchId = matchId;
+            updateRoomConfigLabel(cfg);
+            try {
+                await setDoc(roomDocRef, cfg, { merge: true });
+            } catch (e) {
+                console.warn('Room launch sync error:', e);
+            }
+            if (typeof startMatch === 'function') startMatch(cfg);
         };
 
         async function ensureMultiplayerReady() {
@@ -2387,10 +2466,15 @@
                 await deleteDoc(myDocRef).catch(() => {});
             }
             if (unsubPlayers) { unsubPlayers(); unsubPlayers = null; }
+            if (unsubRoomMeta) { unsubRoomMeta(); unsubRoomMeta = null; }
             if (unsubChat) { unsubChat(); unsubChat = null; }
             if (mpSyncTimer) { clearInterval(mpSyncTimer); mpSyncTimer = null; }
+            roomDocRef = null;
             myDocRef = null;
             chatColRef = null;
+            roomHostUid = null;
+            lastStartedMatchId = null;
+            window.roomMatchConfig = null;
             isReady = false;
             latestRoomPlayers = [];
             clearRemotePlayers();
@@ -2409,21 +2493,41 @@
             if (!ok || !mpUser) return;
 
             if (unsubPlayers) { unsubPlayers(); unsubPlayers = null; }
+            if (unsubRoomMeta) { unsubRoomMeta(); unsubRoomMeta = null; }
             if (unsubChat) { unsubChat(); unsubChat = null; }
             if (mpSyncTimer) { clearInterval(mpSyncTimer); mpSyncTimer = null; }
             clearRemotePlayers();
 
             currentRoomCode = cleanCode;
-            isCreatorRoom = isCreator;
             isReady = false;
             if (roomDisplayEl) roomDisplayEl.textContent = cleanCode;
             if (joinInputEl) joinInputEl.value = cleanCode;
 
+            roomDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'fl44_rooms', cleanCode);
             const playersCol = collection(db, 'artifacts', appId, 'public', 'data', `fl44_room_${cleanCode}_players`);
             myDocRef = doc(db, 'artifacts', appId, 'public', 'data', `fl44_room_${cleanCode}_players`, mpUser.uid);
             chatColRef = collection(db, 'artifacts', appId, 'public', 'data', `fl44_room_${cleanCode}_chat`);
 
             try {
+                const existingRoom = await getDoc(roomDocRef);
+                if (existingRoom.exists()) {
+                    const rData = existingRoom.data();
+                    roomHostUid = rData.hostUid || mpUser.uid;
+                    window.roomMatchConfig = rData;
+                    if (rData.matchId) lastStartedMatchId = rData.matchId;
+                } else {
+                    roomHostUid = mpUser.uid;
+                    const initialCfg = {
+                        hostUid: mpUser.uid,
+                        map: MAP_POOL[Math.floor(Math.random() * MAP_POOL.length)],
+                        mode: typeof gameMode !== 'undefined' ? gameMode : 'conquest',
+                        createdAt: Date.now()
+                    };
+                    window.roomMatchConfig = initialCfg;
+                    await setDoc(roomDocRef, initialCfg, { merge: true });
+                }
+                updateRoomConfigLabel(window.roomMatchConfig);
+
                 await setDoc(myDocRef, {
                     uid: mpUser.uid,
                     name: (document.getElementById('input-callsign')?.value || 'Soldier').trim(),
@@ -2446,6 +2550,20 @@
                 setMpStatus(`${err?.code || 'DB ERROR'} (CHECK RULES)`, '#f87171');
                 return;
             }
+
+            unsubRoomMeta = onSnapshot(roomDocRef, (snap) => {
+                if (!snap.exists()) return;
+                const rData = snap.data();
+                roomHostUid = rData.hostUid || roomHostUid;
+                window.roomMatchConfig = rData;
+                updateRoomConfigLabel(rData);
+                renderRoomModal();
+
+                if (rData.matchId && rData.matchId !== lastStartedMatchId && rData.hostUid !== mpUser.uid) {
+                    lastStartedMatchId = rData.matchId;
+                    if (typeof startMatch === 'function') startMatch(rData);
+                }
+            }, () => {});
 
             unsubPlayers = onSnapshot(playersCol, (snap) => {
                 const seen = new Set();
@@ -2482,7 +2600,8 @@
                         remotePlayers.delete(uid);
                     }
                 });
-                setMpStatus(`${isCreatorRoom ? 'Hosting' : 'In'} Room ${cleanCode} • ${roomMembers.length} Online`, '#4ade80');
+                const amHost = roomHostUid === mpUser.uid;
+                setMpStatus(`${(isCreator || amHost) ? 'Hosting' : 'In'} Room ${cleanCode} • ${roomMembers.length} Online`, '#4ade80');
                 renderRoomModal();
             }, (err) => {
                 console.error('Room players listener error:', err);
@@ -2546,7 +2665,7 @@
         });
         document.getElementById('btn-room-deploy')?.addEventListener('click', () => {
             document.getElementById('room-lobby-modal')?.classList.add('hidden');
-            if (typeof startMatch === 'function') startMatch();
+            window.mpHostLaunchMatch();
         });
         document.getElementById('btn-leave-room')?.addEventListener('click', () => {
             leaveRoom();
