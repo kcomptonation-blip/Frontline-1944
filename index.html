@@ -162,11 +162,11 @@
             </div>
 
             <div class="mb-3">
-                <div class="text-[10px] uppercase tracking-widest text-stone-400 mb-1.5">Map Rotation (Click to Toggle)</div>
+                <div class="text-[10px] uppercase tracking-widest text-stone-400 mb-1.5">Random Map Pool (Click to Toggle)</div>
                 <div id="lobby-map-grid" class="grid grid-cols-2 sm:grid-cols-5 gap-2"></div>
             </div>
             <div class="mb-3">
-                <div class="text-[10px] uppercase tracking-widest text-stone-400 mb-1.5">Game Mode Rotation (Click to Toggle)</div>
+                <div class="text-[10px] uppercase tracking-widest text-stone-400 mb-1.5">Random Game Mode Pool (Click to Toggle)</div>
                 <div id="lobby-mode-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-1.5"></div>
             </div>
 
@@ -177,7 +177,7 @@
 
             <button id="btn-deploy" type="button" class="w-full py-3.5 rounded-lg ww2-btn-deploy font-ww2 text-2xl font-bold uppercase tracking-widest">DEPLOY MATCH</button>
             <div class="mt-2 text-center text-[10px] text-stone-400">
-                [E] Jeep / MG42 • [H] Trench Whistle • [V] Bayonet • [G] Cluster Nade • [3-6] Streaks • [TAB] Board
+                [RMB] ADS • [R] Reload • [E] Jeep / MG42 • [H] Whistle • [V] Bayonet • [G] Nade • [3-6] Streaks • [TAB] Board
             </div>
         </div>
     </div>
@@ -215,17 +215,17 @@
                 <div>
                     <div class="text-[10px] uppercase tracking-[0.25em] text-amber-400 font-ww2">Squad Staging Area</div>
                     <h2 class="font-ww2 text-3xl font-bold uppercase">Room <span id="room-modal-code" class="text-amber-300">EU1944</span></h2>
-                    <div id="room-config-label" class="text-[11px] font-ww2 uppercase tracking-wider text-sky-300 mt-0.5">Rotation Ready</div>
+                    <div id="room-config-label" class="text-[11px] font-ww2 uppercase tracking-wider text-sky-300 mt-0.5">Random Pool Ready</div>
                 </div>
                 <button id="btn-leave-room" type="button" class="ww2-btn px-3 py-1.5 rounded font-ww2 text-xs uppercase text-red-300 border-red-400/40">Leave Room</button>
             </div>
             <div id="room-medal-banner" class="hidden mb-3 px-3 py-2 rounded-lg bg-amber-500/15 border border-amber-400/40 text-xs font-ww2 uppercase tracking-wider text-amber-200"></div>
             <div class="mb-3">
-                <div class="text-[10px] uppercase tracking-widest text-stone-400 mb-1.5">Host Map Rotation (Click to Toggle)</div>
+                <div class="text-[10px] uppercase tracking-widest text-stone-400 mb-1.5">Host Random Map Pool (Click to Toggle)</div>
                 <div id="room-map-grid" class="grid grid-cols-2 sm:grid-cols-5 gap-2"></div>
             </div>
             <div class="mb-3">
-                <div class="text-[10px] uppercase tracking-widest text-stone-400 mb-1.5">Host Game Mode Rotation (Click to Toggle)</div>
+                <div class="text-[10px] uppercase tracking-widest text-stone-400 mb-1.5">Host Random Game Mode Pool (Click to Toggle)</div>
                 <div id="room-mode-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-1.5"></div>
             </div>
             <div class="mb-4">
@@ -251,7 +251,7 @@
             <button id="btn-music-toggle" type="button" class="pointer-events-auto font-ww2 text-[10px] tracking-widest uppercase bg-black/65 hover:bg-black/85 border border-amber-400/35 text-amber-200 px-2.5 py-0.5 rounded">Music: ON [M]</button>
         </div>
         <div class="absolute top-3 left-3 bg-black/75 border border-white/15 rounded-lg p-1.5"><canvas id="minimap" width="132" height="132" class="rounded"></canvas></div>
-        <div id="hud-popup" class="hidden absolute top-24 left-1/2 -translate-x-1/2 font-ww2 text-2xl font-bold uppercase tracking-wider text-amber-300 drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)] text-center"></div>
+        <div id="hud-popup" class="hidden absolute top-24 left-1/2 -translate-x-1/2 font-ww2 text-3xl font-bold uppercase tracking-wider text-amber-300 drop-shadow-[0_3px_12px_rgba(0,0,0,0.95)] text-center"></div>
         <div id="hud-prompt" class="hidden absolute bottom-28 left-1/2 -translate-x-1/2 font-ww2 text-sm uppercase tracking-wider bg-black/80 border border-amber-400/50 text-amber-200 px-3 py-1 rounded"></div>
         <div id="killfeed" class="absolute top-3 right-3 flex flex-col items-end gap-1 w-64"></div>
 
@@ -287,6 +287,7 @@
         <div class="absolute bottom-3 right-3 bg-black/75 border border-white/15 rounded-lg px-4 py-2 text-right">
             <div id="hud-weapon" class="font-ww2 text-sm uppercase tracking-wider text-amber-300">M1 Garand</div>
             <div class="flex items-baseline justify-end gap-1"><span id="hud-ammo-mag" class="font-ww2 text-3xl font-bold text-white">8</span><span class="font-ww2 text-sm text-stone-400">/</span><span id="hud-ammo-res" class="font-ww2 text-lg text-stone-300">64</span><span id="hud-nades" class="ml-3 text-xs text-amber-300 font-ww2">G×2</span></div>
+            <div id="hud-reload-bar-wrap" class="hidden mt-1.5 w-36 ml-auto h-1.5 bg-white/15 rounded overflow-hidden"><div id="hud-reload-bar" class="h-full bg-amber-400" style="width: 0%"></div></div>
         </div>
     </div>
 
@@ -464,7 +465,6 @@
 
         let selectedMaps = ['dday', 'city', 'coastal', 'farms', 'trenches'];
         let selectedModes = ['conquest', 'breakthrough', 'dodgeball', 'gungame', 'koth', 'oitc'];
-        let rotationIdx = 0;
 
         function renderRotationGrids(containerPrefix) {
             const mapGrid = document.getElementById(`${containerPrefix}-map-grid`);
@@ -555,9 +555,9 @@
             heavy:    { primary: 'bar', secondary: 'm1911', gadget: 'cluster', perk: 'bouncy', streaks: ['brass','barrage','gunner','v1'] },
             demo:     { primary: 'trenchgun', secondary: 'bazooka', gadget: 'cluster', perk: 'bouncy', streaks: ['anvil','barrage','clowncar','v1'] }
         };
-        let customLoadouts = JSON.parse(localStorage.getItem('fl44_loadouts_v5') || 'null') || JSON.parse(JSON.stringify(DEFAULT_LOADOUTS));
+        let customLoadouts = JSON.parse(localStorage.getItem('fl44_loadouts_v6') || 'null') || JSON.parse(JSON.stringify(DEFAULT_LOADOUTS));
         function getActiveLoadout() { return customLoadouts[playerClass] || DEFAULT_LOADOUTS.rifleman; }
-        function saveLoadouts() { localStorage.setItem('fl44_loadouts_v5', JSON.stringify(customLoadouts)); }
+        function saveLoadouts() { localStorage.setItem('fl44_loadouts_v6', JSON.stringify(customLoadouts)); }
 
         // ==================== THREE.JS SETUP ====================
         const canvas = document.getElementById('game-canvas');
@@ -647,18 +647,19 @@
         const buildings = [], movableProps = [], destructibles = [], ragdolls = [], rockets = [], mysteryCrates = [], bots = [], grenades = [], flares = [], medicBags = [], shells = [], tracers = [], confetti = [], dropPlanes = [], jeeps = [], mgNests = [];
         let blimpMesh = null, v1Rocket = null, kothBeam = null;
         const objMeshes = {}, mapGroup = new THREE.Group(); scene.add(mapGroup);
-        const player = { pos: new THREE.Vector3(-130, 1.75, 145), vel: new THREE.Vector3(), onGround: true, crouching: false, yaw: 0, pitch: 0, recoilPitch: 0, hp: 100, alive: true, slot: 0, slots: ['garand','m1911'], ammo: {}, nades: 2, fireCd: 0, reloading: false, reloadTimer: 0, ads: false, kills: 0, deaths: 0, streak: 0, unlocked: {}, selectedSpawn: 'A', hitFlash: 0 };
-        const bt = { active: false, elapsed: 0, flightEnd: 0.55, start: new THREE.Vector3(), end: new THREE.Vector3(), target: null, weaponName: '', bullet: null, trail: null, impacted: false };
+        const player = { pos: new THREE.Vector3(-130, 1.75, 145), vel: new THREE.Vector3(), onGround: true, crouching: false, yaw: 0, pitch: 0, recoilPitch: 0, hp: 100, alive: true, slot: 0, slots: ['garand','m1911'], ammo: {}, nades: 2, fireCd: 0, reloading: false, reloadTimer: 0, reloadDuration: 1.5, ads: false, kills: 0, deaths: 0, streak: 0, unlocked: {}, selectedSpawn: 'A', hitFlash: 0 };
+        const bt = { active: false, elapsed: 0, flightEnd: 0.65, start: new THREE.Vector3(), end: new THREE.Vector3(), target: null, weaponName: '', bullet: null, trail: null, impacted: false };
+        const introFly = { active: false, elapsed: 0, duration: 3.6 };
 
         // ==================== UI HELPERS ====================
         const popupEl = document.getElementById('hud-popup'); let popupTimer = 0;
-        function showPopup(t, c = '#fbbf24') { popupEl.textContent = t; popupEl.style.color = c; popupEl.classList.remove('hidden'); popupTimer = 2.4; }
+        function showPopup(t, c = '#fbbf24') { popupEl.textContent = t; popupEl.style.color = c; popupEl.classList.remove('hidden'); popupTimer = 2.6; }
         function formatClock(s) { s = Math.max(0, Math.ceil(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
         function addKillfeed(k, v, tag, c = '#fff') { const kf = document.getElementById('killfeed'), r = document.createElement('div'); r.className = 'bg-black/70 border border-white/10 rounded px-2 py-0.5 text-[11px] text-white'; r.innerHTML = `<span style="color:${c}" class="font-semibold">${k}</span> <span class="text-stone-400">[${tag}]</span> ${v}`; kf.prepend(r); if (kf.children.length > 5) kf.removeChild(kf.lastChild); setTimeout(() => r.remove(), 6000); }
         function addChatMessage(s, t, m, net = false) { const log = document.getElementById('chat-log'), el = document.createElement('div'); el.innerHTML = `<span style="color:${TEAM_CSS[t] || '#fbbf24'}" class="font-semibold">${s}:</span> <span class="text-stone-200">${m}</span>`; log.appendChild(el); log.scrollTop = log.scrollHeight; if (log.children.length > 30) log.removeChild(log.firstChild); if (!net && window.mpSendChat) window.mpSendChat(s, t, m); }
         function flashHitmarker(hs = false) { const hm = document.getElementById('hitmarker'); hm.className = hs ? 'hm-hs' : ''; hm.style.display = 'block'; setTimeout(() => hm.style.display = 'none', 140); }
         function currentWeapon() { return WEAPON_DEFS[player.slots[player.slot]] || WEAPON_DEFS.garand; }
-        function syncSniperScope() { const show = gameState === 'playing' && player.alive && player.ads && currentWeapon().scoped && !player.reloading && !drivingJeep && !onMgTurret && !duel.active && !bt.active; document.getElementById('sniper-scope').style.display = show ? 'flex' : 'none'; vmGroup.visible = !show && !drivingJeep && !duel.active && !bt.active && gameState === 'playing'; }
+        function syncSniperScope() { const show = gameState === 'playing' && !introFly.active && player.alive && player.ads && currentWeapon().scoped && !player.reloading && !drivingJeep && !onMgTurret && !duel.active && !bt.active; document.getElementById('sniper-scope').style.display = show ? 'flex' : 'none'; vmGroup.visible = !show && !drivingJeep && !duel.active && !bt.active && !introFly.active && gameState === 'playing'; }
         function updateKillstreakHUD() {
             document.getElementById('hud-streak').textContent = `${player.streak} K`;
             getActiveLoadout().streaks.forEach((id, i) => {
@@ -670,10 +671,15 @@
         }
         function updateHUD() {
             const w = currentWeapon(), a = player.ammo[w.key] || { mag: 0, reserve: 0 };
-            document.getElementById('hud-weapon').textContent = onMgTurret ? 'MG42 BUNKER NEST' : (drivingJeep ? 'WILLYS JEEP' : (mysteryBuffTimer > 0 ? `${w.name} ⚡` : w.name));
+            document.getElementById('hud-weapon').textContent = player.reloading ? `RELOADING ${w.name}...` : (onMgTurret ? 'MG42 BUNKER NEST' : (drivingJeep ? 'WILLYS JEEP' : (mysteryBuffTimer > 0 ? `${w.name} ⚡` : w.name)));
             document.getElementById('hud-ammo-mag').textContent = currentMode === 'dodgeball' ? '∞' : a.mag;
             document.getElementById('hud-ammo-res').textContent = currentMode === 'dodgeball' ? '∞' : a.reserve;
             document.getElementById('hud-nades').textContent = `G×${player.nades}`;
+            const relWrap = document.getElementById('hud-reload-bar-wrap'), relBar = document.getElementById('hud-reload-bar');
+            if (player.reloading && player.reloadDuration > 0) {
+                relWrap.classList.remove('hidden');
+                relBar.style.width = `${Math.max(0, Math.min(100, (1 - player.reloadTimer / player.reloadDuration) * 100))}%`;
+            } else relWrap.classList.add('hidden');
             document.getElementById('hud-hp-num').textContent = Math.max(0, Math.round(player.hp));
             document.getElementById('hud-hp-bar').style.width = `${Math.max(0, player.hp)}%`;
             document.getElementById('hud-tickets-allies').textContent = tickets.allies;
@@ -715,7 +721,7 @@
         document.getElementById('btn-close-editor').onclick = () => document.getElementById('class-editor-modal').classList.add('hidden');
         document.getElementById('btn-save-editor').onclick = () => { customLoadouts[playerClass] = { primary: document.getElementById('ed-primary').value, secondary: document.getElementById('ed-secondary').value, gadget: document.getElementById('ed-gadget').value, perk: document.getElementById('ed-perk').value, streaks: [0,1,2,3].map(i => document.getElementById(`ed-ks${i}`).value) }; saveLoadouts(); document.getElementById('class-editor-modal').classList.add('hidden'); showPopup(`SAVED ${playerClass.toUpperCase()}`, '#4ade80'); };
 
-        // ==================== MAPS (INCLUDING D-DAY BEACH + PROPS) ====================
+        // ==================== MAPS (NON-OVERLAPPING D-DAY + PROPS) ====================
         OBJECTIVES.forEach(o => {
             const g = new THREE.Group(); g.position.set(o.x, 0, o.z);
             const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 11, 6), new THREE.MeshLambertMaterial({ color: 0x292524 })); pole.position.y = 5.5;
@@ -789,9 +795,10 @@
             currentMap = type; clearMap();
             if (type === 'dday') {
                 scene.background = new THREE.Color(0x94a3b8); scene.fog = new THREE.FogExp2(0x94a3b8, 0.0038);
-                const water = new THREE.Mesh(new THREE.PlaneGeometry(340, 120), new THREE.MeshLambertMaterial({ color: 0x0284c7 })); water.rotation.x = -Math.PI / 2; water.position.set(0, -0.05, 118); mapGroup.add(water);
-                const sand = new THREE.Mesh(new THREE.PlaneGeometry(340, 160), new THREE.MeshLambertMaterial({ color: 0xd6c39c })); sand.rotation.x = -Math.PI / 2; sand.position.set(0, 0, 10); mapGroup.add(sand);
-                const bluff = new THREE.Mesh(new THREE.PlaneGeometry(340, 120), new THREE.MeshLambertMaterial({ color: 0x57534e })); bluff.rotation.x = -Math.PI / 2; bluff.position.set(0, 0, -105); mapGroup.add(bluff);
+                // Non-overlapping strips to prevent Z-fighting
+                const water = new THREE.Mesh(new THREE.PlaneGeometry(340, 100), new THREE.MeshLambertMaterial({ color: 0x0284c7 })); water.rotation.x = -Math.PI / 2; water.position.set(0, -0.08, 120); mapGroup.add(water);
+                const sand = new THREE.Mesh(new THREE.PlaneGeometry(340, 115), new THREE.MeshLambertMaterial({ color: 0xd6c39c })); sand.rotation.x = -Math.PI / 2; sand.position.set(0, 0, 12.5); mapGroup.add(sand);
+                const bluff = new THREE.Mesh(new THREE.PlaneGeometry(340, 125), new THREE.MeshLambertMaterial({ color: 0x57534e })); bluff.rotation.x = -Math.PI / 2; bluff.position.set(0, 0.02, -107.5); mapGroup.add(bluff);
                 [-65, -18, 28, 72].forEach(lx => {
                     const b = new THREE.Group();
                     const hull = new THREE.Mesh(new THREE.BoxGeometry(5.5, 2.2, 12), new THREE.MeshLambertMaterial({ color: 0x4b5563 })); hull.position.y = 0.8;
@@ -869,10 +876,17 @@
         function startBulletTime(start, end, target, weaponName) {
             endBulletTime(); bt.active = true; bt.elapsed = 0; bt.impacted = false;
             bt.start.copy(start); bt.end.copy(end); bt.target = target; bt.weaponName = weaponName;
-            const bg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.45, 8), new THREE.MeshBasicMaterial({ color: 0xfbbf24 }));
-            bg.rotation.x = Math.PI / 2; bg.position.copy(start); bg.lookAt(end); scene.add(bg); bt.bullet = bg;
-            const tl = new THREE.Line(new THREE.BufferGeometry().setFromPoints([start.clone(), start.clone()]), new THREE.LineBasicMaterial({ color: 0xfef9c3, transparent: true, opacity: 0.85 }));
-            scene.add(tl); bt.trail = tl; syncSniperScope();
+            const bulletGroup = new THREE.Group();
+            const casing = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.36, 10), new THREE.MeshBasicMaterial({ color: 0xd97706 }));
+            casing.rotation.x = Math.PI / 2;
+            const tip = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.24, 10), new THREE.MeshBasicMaterial({ color: 0xfbbf24 }));
+            tip.rotation.x = Math.PI / 2; tip.position.z = 0.30;
+            bulletGroup.add(casing, tip);
+            bulletGroup.position.copy(start); bulletGroup.lookAt(end);
+            scene.add(bulletGroup); bt.bullet = bulletGroup;
+            const trailLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([start.clone(), start.clone()]), new THREE.LineBasicMaterial({ color: 0xfef9c3, transparent: true, opacity: 0.85 }));
+            scene.add(trailLine); bt.trail = trailLine;
+            syncSniperScope();
         }
         function startDuel(bot) {
             duel.active = true; duel.enemy = bot; duel.type = ['draw','roulette','potato'][Math.floor(Math.random() * 3)];
@@ -935,7 +949,7 @@
             }
         }
         function damagePlayer(dmg, att, team, tag, bot = null, attackerPos = null) {
-            if (!player.alive || gunner.active || duel.active) return;
+            if (!player.alive || gunner.active || duel.active || introFly.active) return;
             if (attackerPos) { lastAttackerPos.copy(attackerPos); dmgIndicatorTimer = 0.85; }
             player.hp -= dmg; player.hitFlash = 0.25;
             document.getElementById('damage-vignette').style.boxShadow = 'inset 0 0 120px rgba(220, 38, 38, 0.65)';
@@ -971,13 +985,14 @@
             else if (id === 'gunner') { gunner.active = true; gunner.timer = 16; gunner.angle = 0; gunner.fireCd = 0; showPopup('PLANE GUNNER!', '#facc15'); }
         }
         function tryShoot() {
-            if (!player.alive || player.reloading || player.fireCd > 0 || drivingJeep || duel.active || bt.active) return;
+            if (!player.alive || player.reloading || player.fireCd > 0 || drivingJeep || duel.active || bt.active || introFly.active) return;
             const w = onMgTurret ? WEAPON_DEFS.mg42 : currentWeapon(), a = player.ammo[w.key];
             if (!onMgTurret && currentMode !== 'dodgeball' && (!a || a.mag <= 0)) { startReload(); return; }
             if (!onMgTurret && currentMode !== 'dodgeball') a.mag--;
             player.fireCd = mysteryBuffTimer > 0 ? w.fireRate * 0.5 : w.fireRate; player.recoilPitch += w.recoil;
             playGunshot(w.key, 0); if ((w.ping && a && a.mag === 0) || currentMode === 'oitc') playGarandPing(pingStack++);
-            const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion).normalize();
+            const spread = player.ads ? w.spread * 0.25 : w.spread;
+            const dir = new THREE.Vector3((Math.random() - 0.5) * spread, (Math.random() - 0.5) * spread, -1).applyQuaternion(camera.quaternion).normalize();
             if (w.explosive || currentMode === 'dodgeball') {
                 const rm = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 0.55, 6), new THREE.MeshBasicMaterial({ color: 0xf97316 }));
                 rm.position.copy(camera.position).addScaledVector(dir, 1.2); scene.add(rm);
@@ -1004,7 +1019,17 @@
             }
             updateHUD();
         }
-        function startReload() { if (onMgTurret || currentMode === 'dodgeball' || currentMode === 'oitc') return; const w = currentWeapon(), a = player.ammo[w.key]; if (!a || player.reloading || a.mag >= w.mag || a.reserve <= 0) return; player.reloading = true; player.reloadTimer = getActiveLoadout().perk === 'fasthands' ? w.reload * 0.65 : w.reload; syncSniperScope(); }
+        function startReload() {
+            if (onMgTurret || currentMode === 'dodgeball' || currentMode === 'oitc') return;
+            const w = currentWeapon(), a = player.ammo[w.key];
+            if (!a || player.reloading || a.mag >= w.mag || a.reserve <= 0) return;
+            player.reloading = true;
+            player.reloadDuration = getActiveLoadout().perk === 'fasthands' ? w.reload * 0.65 : w.reload;
+            player.reloadTimer = player.reloadDuration;
+            player.ads = false;
+            syncSniperScope();
+            updateHUD();
+        }
         function equipSlot(i) { heldFlareType = null; player.slot = i; player.reloading = false; player.ads = false; buildViewmodel(currentWeapon()); syncSniperScope(); updateHUD(); }
         function triggerBayonetCharge() { if (!player.alive || bayonetCd > 0 || bayonetTimer > 0) return; bayonetTimer = 1.1; bayonetCd = getActiveLoadout().perk === 'sprinter' ? 3.5 : 7; playBayonetYell(); showPopup('BAYONET CHARGE!!', '#ef4444'); updateKillstreakHUD(); }
         function triggerWhistle() { playWhistle(); rallyTimer = 10; showPopup('CHARGE! (ALLIES RALLYING)', '#38bdf8'); }
@@ -1060,9 +1085,8 @@
             if (cfg && typeof cfg.lowGrav === 'boolean') lowGrav = cfg.lowGrav;
             const maps = (cfg?.mapRotation?.length ? cfg.mapRotation : selectedMaps);
             const modes = (cfg?.modeRotation?.length ? cfg.modeRotation : selectedModes);
-            currentMap = (cfg && MAP_POOL.includes(cfg.map)) ? cfg.map : maps[rotationIdx % maps.length];
-            currentMode = (cfg && MODE_POOL.includes(cfg.mode)) ? cfg.mode : modes[rotationIdx % modes.length];
-            rotationIdx++;
+            currentMap = (cfg && MAP_POOL.includes(cfg.map)) ? cfg.map : maps[Math.floor(Math.random() * maps.length)];
+            currentMode = (cfg && MODE_POOL.includes(cfg.mode)) ? cfg.mode : modes[Math.floor(Math.random() * modes.length)];
             if (currentMode === 'dodgeball') lowGrav = true;
             tickets.allies = 50; tickets.axis = 50; lastSyncedTicketsAllies = 50; lastSyncedTicketsAxis = 50;
             matchTimer = 360; kothTimer = 60; activeKothIdx = 2; pingStack = 0; bayonetKills = 0; nadeKills = 0; rocketKills = 0; lastKillLabel = 'NONE';
@@ -1070,10 +1094,12 @@
             OBJECTIVES.forEach((o, i) => { o.owner = i === 0 ? 'allies' : i === 4 ? 'axis' : 'neutral'; o.progress = 0; });
             buildMap(currentMap); document.getElementById('hud-map-label').textContent = `${MAP_NAMES[currentMap]} • ${MODE_NAMES[currentMode].toUpperCase()}`;
             spawnBots(); deployPlayer(); startMusic();
-            showPopup(`${MAP_NAMES[currentMap]} — ${MODE_NAMES[currentMode].toUpperCase()}`, '#38bdf8');
+            introFly.active = true; introFly.elapsed = 0;
+            syncSniperScope();
+            showPopup(`${MAP_NAMES[currentMap]} — ${MODE_NAMES[currentMode].toUpperCase()}`, '#facc15');
         }
         window.returnToRoomLobby = () => {
-            gameState = 'lobby'; duel.active = false; gunner.active = false; drivingJeep = false; onMgTurret = false; heldFlareType = null; endBulletTime(); document.exitPointerLock?.();
+            gameState = 'lobby'; duel.active = false; gunner.active = false; drivingJeep = false; onMgTurret = false; heldFlareType = null; introFly.active = false; endBulletTime(); document.exitPointerLock?.();
             ['hud','crosshair','spawn-screen','pause-screen','end-screen','scoreboard','duel-overlay'].forEach(id => document.getElementById(id).classList.add('hidden'));
             document.getElementById('lobby-screen').classList.remove('hidden'); window.mpSetReady?.(false); window.mpOpenRoomModal?.();
         };
@@ -1121,10 +1147,10 @@
             if (e.code === 'Escape') { gameState = 'paused'; document.getElementById('pause-screen').classList.remove('hidden'); document.exitPointerLock?.(); }
         });
         window.addEventListener('keyup', e => { keys[e.code] = false; if (e.code === 'Tab') document.getElementById('scoreboard').classList.add('hidden'); if (e.code === 'KeyG' && nadeCharge.kind === 'nade') releaseChargeMeter(); });
-        window.addEventListener('mousemove', e => { if (gameState !== 'playing' || document.pointerLockElement !== canvas || duel.active || bt.active) return; const s = 0.0022 * mouseSens * (player.ads ? 0.55 : 1); player.yaw -= e.movementX * s; player.pitch = Math.max(-1.42, Math.min(1.42, player.pitch - e.movementY * s)); });
+        window.addEventListener('mousemove', e => { if (gameState !== 'playing' || document.pointerLockElement !== canvas || duel.active || bt.active || introFly.active) return; const s = 0.0022 * mouseSens * (player.ads ? 0.55 : 1); player.yaw -= e.movementX * s; player.pitch = Math.max(-1.42, Math.min(1.42, player.pitch - e.movementY * s)); });
         window.addEventListener('mousedown', e => {
             if (duel.active) { handleDuelAction(); return; }
-            if (chatOpen || gameState !== 'playing') return;
+            if (chatOpen || gameState !== 'playing' || introFly.active) return;
             if (document.pointerLockElement !== canvas) canvas.requestPointerLock?.();
             if (e.button === 0) {
                 mouseDown = true;
@@ -1147,16 +1173,13 @@
             if (player.hitFlash > 0) { player.hitFlash -= rawDt; if (player.hitFlash <= 0) document.getElementById('damage-vignette').style.boxShadow = 'inset 0 0 120px rgba(220, 38, 38, 0)'; }
             if (concussionTimer > 0) concussionTimer -= rawDt; if (bayonetCd > 0) bayonetCd -= rawDt; if (mysteryBuffTimer > 0) mysteryBuffTimer -= rawDt; if (medicBagCd > 0) medicBagCd -= rawDt; if (rallyTimer > 0) rallyTimer -= rawDt;
 
-            // Directional damage indicator arrow
             const dmgWrap = document.getElementById('dmg-dir-wrap');
             if (dmgIndicatorTimer > 0) {
                 dmgIndicatorTimer -= rawDt;
                 const ang = Math.atan2(lastAttackerPos.x - player.pos.x, lastAttackerPos.z - player.pos.z) - player.yaw;
-                dmgWrap.style.display = 'block';
-                dmgWrap.style.transform = `translate(-50%, -50%) rotate(${-ang}rad)`;
+                dmgWrap.style.display = 'block'; dmgWrap.style.transform = `translate(-50%, -50%) rotate(${-ang}rad)`;
             } else dmgWrap.style.display = 'none';
 
-            // Smooth interpolation for remote multiplayer players
             if (window.remotePlayersMap) {
                 window.remotePlayersMap.forEach(rp => {
                     if (rp.targetPos) rp.mesh.position.lerp(rp.targetPos, Math.min(1, rawDt * 14));
@@ -1166,19 +1189,30 @@
 
             if (gameState === 'lobby') { lobbyAngle += rawDt * 0.14; camera.position.set(Math.sin(lobbyAngle) * 145, 58, Math.cos(lobbyAngle) * 145); camera.lookAt(0, 8, 0); renderer.render(scene, camera); return; }
 
+            // Opening flyover animation
+            if (introFly.active) {
+                introFly.elapsed += rawDt;
+                const p = Math.min(1, introFly.elapsed / introFly.duration);
+                const ang = -0.9 + p * 1.8, r = 115 - p * 45;
+                camera.position.set(Math.sin(ang) * r, 48 - p * 26, Math.cos(ang) * r);
+                camera.lookAt(0, 4, 0);
+                if (p >= 1) { introFly.active = false; camera.fov = 72; camera.updateProjectionMatrix(); syncSniperScope(); }
+                renderer.render(scene, camera); return;
+            }
+
             if (duel.active) {
                 if (duel.type === 'draw' && !duel.ready) { duel.timer -= rawDt; if (duel.timer <= 0) { duel.ready = true; document.getElementById('duel-status').textContent = 'FIRE!!'; playGarandPing(2); setTimeout(() => { if (duel.active && duel.type === 'draw') finishDuel(false); }, 1100); } }
                 else if (duel.type === 'potato') { duel.potatoPct += duel.potatoDir * rawDt * duel.potatoSpeed; if (duel.potatoPct >= 100) { duel.potatoPct = 100; duel.potatoDir = -1; } if (duel.potatoPct <= 0) { duel.potatoPct = 0; duel.potatoDir = 1; } document.getElementById('duel-cursor').style.left = `${duel.potatoPct}%`; }
                 renderer.render(scene, camera); return;
             }
 
-            // Bullet-time follow-cam
+            // Bullet-time trailing camera behind 3D bullet
             if (bt.active) {
                 bt.elapsed += rawDt; const t = Math.min(1, bt.elapsed / bt.flightEnd);
                 bt.bullet.position.lerpVectors(bt.start, bt.end, t); bt.bullet.lookAt(bt.end);
-                if (bt.trail) bt.trail.geometry.setFromPoints([bt.start.clone().lerp(bt.end, Math.max(0, t - 0.22)), bt.bullet.position.clone()]);
+                if (bt.trail) bt.trail.geometry.setFromPoints([bt.start.clone().lerp(bt.end, Math.max(0, t - 0.25)), bt.bullet.position.clone()]);
                 const back = new THREE.Vector3().subVectors(bt.start, bt.end).normalize();
-                camera.position.copy(bt.bullet.position).addScaledVector(back, 1.9).add(new THREE.Vector3(0, 0.35, 0));
+                camera.position.copy(bt.bullet.position).addScaledVector(back, 2.0).add(new THREE.Vector3(0, 0.35, 0));
                 camera.lookAt(bt.end);
                 if (t >= 1 && !bt.impacted) { bt.impacted = true; playHeadshotPing(pingStack++); flashHitmarker(true); if (bt.target) damageBot(bt.target, 200, callsign, playerTeam, bt.weaponName, true, true); endBulletTime(); }
                 renderer.render(scene, camera); return;
@@ -1240,7 +1274,34 @@
                     player.vel.y -= grav * rawDt; player.pos.y += player.vel.y * rawDt; const sh = player.crouching ? 1.08 : 1.75; if (player.pos.y <= sh) { player.pos.y = sh; player.vel.y = 0; player.onGround = true; }
                     resolveCollision(player.pos, 0.75);
                     if (player.fireCd > 0) player.fireCd -= rawDt; if (mouseDown && (onMgTurret || currentWeapon().auto)) tryShoot();
-                    if (player.reloading) { player.reloadTimer -= rawDt; if (player.reloadTimer <= 0) { const w = currentWeapon(), a = player.ammo[w.key], take = Math.min(w.mag - a.mag, a.reserve); a.mag += take; a.reserve -= take; player.reloading = false; syncSniperScope(); updateHUD(); } }
+
+                    // Reload timer + viewmodel reload animation
+                    if (player.reloading) {
+                        player.reloadTimer -= rawDt;
+                        const prog = Math.max(0, Math.min(1, 1 - player.reloadTimer / Math.max(0.01, player.reloadDuration)));
+                        const dip = Math.sin(prog * Math.PI);
+                        vmGroup.position.y = THREE.MathUtils.lerp(vmGroup.position.y, -0.22 * dip, Math.min(1, rawDt * 18));
+                        vmGroup.rotation.x = THREE.MathUtils.lerp(vmGroup.rotation.x, -0.55 * dip, Math.min(1, rawDt * 18));
+                        vmGroup.rotation.z = THREE.MathUtils.lerp(vmGroup.rotation.z, 0.35 * dip, Math.min(1, rawDt * 18));
+                        if (player.reloadTimer <= 0) {
+                            const w = currentWeapon(), a = player.ammo[w.key], take = Math.min(w.mag - a.mag, a.reserve);
+                            a.mag += take; a.reserve -= take; player.reloading = false;
+                            vmGroup.rotation.set(0, 0, 0);
+                            syncSniperScope(); updateHUD();
+                        }
+                    } else {
+                        // ADS zoom + viewmodel centering
+                        const wDef = currentWeapon();
+                        const targetFov = player.ads ? wDef.fov : 72;
+                        if (Math.abs(camera.fov - targetFov) > 0.1) { camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, Math.min(1, rawDt * 14)); camera.updateProjectionMatrix(); }
+                        const targetVmX = (player.ads && !wDef.scoped) ? -0.24 : 0;
+                        const targetVmY = (player.ads && !wDef.scoped) ? 0.06 : 0;
+                        vmGroup.position.x = THREE.MathUtils.lerp(vmGroup.position.x, targetVmX, Math.min(1, rawDt * 14));
+                        vmGroup.position.y = THREE.MathUtils.lerp(vmGroup.position.y, targetVmY, Math.min(1, rawDt * 14));
+                        vmGroup.rotation.x = THREE.MathUtils.lerp(vmGroup.rotation.x, 0, Math.min(1, rawDt * 14));
+                        vmGroup.rotation.z = THREE.MathUtils.lerp(vmGroup.rotation.z, 0, Math.min(1, rawDt * 14));
+                    }
+
                     const sway = concussionTimer > 0 ? Math.sin(now * 0.015) * 0.14 : 0;
                     player.recoilPitch = THREE.MathUtils.lerp(player.recoilPitch, 0, rawDt * 9);
                     camera.position.copy(player.pos); camera.rotation.set(player.pitch + player.recoilPitch, player.yaw + sway, sway * 0.6);
@@ -1248,7 +1309,7 @@
             }
             if (nadeCharge.active) { nadeCharge.pct += nadeCharge.dir * rawDt * 115; if (nadeCharge.pct >= 100) { nadeCharge.pct = 100; nadeCharge.dir = -1; } if (nadeCharge.pct <= 0) { nadeCharge.pct = 0; nadeCharge.dir = 1; } document.getElementById('nade-cursor').style.left = `${nadeCharge.pct}%`; }
 
-            // Aim-only floating name tag
+            // Clean AI name tag (no archetype label)
             const tagEl = document.getElementById('aim-nametag');
             let aimedBot = null, bestDot = 0.992;
             const camDir = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
@@ -1265,7 +1326,7 @@
                     tagEl.style.left = `${(proj.x * 0.5 + 0.5) * window.innerWidth}px`;
                     tagEl.style.top = `${(-proj.y * 0.5 + 0.5) * window.innerHeight}px`;
                     tagEl.style.color = TEAM_CSS[aimedBot.team];
-                    tagEl.textContent = `${aimedBot.name} [${aimedBot.archetype.toUpperCase()}]`;
+                    tagEl.textContent = aimedBot.name;
                 } else tagEl.style.display = 'none';
             } else tagEl.style.display = 'none';
 
@@ -1273,41 +1334,24 @@
             if (!drivingJeep && !onMgTurret && (jeeps.some(j => j.mesh.position.distanceTo(player.pos) < 5.5) || mgNests.some(m => m.pos.distanceTo(player.pos) < 4.5))) { pr.textContent = 'Press [E] to Use Vehicle / MG42'; pr.classList.remove('hidden'); }
             else pr.classList.add('hidden');
 
-            // Unhinged AI: jumping, 360 spins, and personality habits
             bots.forEach(b => {
                 if (!b.alive) { b.respawnTimer -= rawDt; if (b.respawnTimer <= 0 && tickets[b.team] > 0) { tickets[b.team]--; const sp = getClearSpawnPoint(OBJECTIVES[b.team === 'allies' ? 0 : 4].x, OBJECTIVES[b.team === 'allies' ? 0 : 4].z, 7, 26); b.mesh.position.set(sp.x, 0, sp.z); b.mesh.visible = true; b.alive = true; b.hp = 100; } return; }
                 if (b.chute) { b.jumpY -= 8.5 * rawDt; b.mesh.position.y = Math.max(0, b.jumpY); b.mesh.rotation.z = Math.sin(now * 0.004 + b.mesh.id) * 0.22; if (b.jumpY <= 0) { b.mesh.remove(b.chute); b.chute = null; b.mesh.rotation.z = 0; b.jumpY = 0; b.mesh.position.y = 0; } return; }
-
-                // Random bunny-hops & 360 trick-shot spins
                 if (b.jumpY === 0 && b.jumpVy === 0 && Math.random() < (lowGrav ? 0.025 : 0.008)) b.jumpVy = lowGrav ? 10.5 : 6.8;
                 if (b.jumpY > 0 || b.jumpVy > 0) { b.jumpVy -= grav * rawDt; b.jumpY += b.jumpVy * rawDt; if (b.jumpY <= 0) { b.jumpY = 0; b.jumpVy = 0; } b.mesh.position.y = b.jumpY; }
-                if (b.spinTimer > 0) { b.spinTimer -= rawDt; b.mesh.rotation.y += rawDt * 18; }
-                else if (Math.random() < 0.004) b.spinTimer = 0.45;
-
+                if (b.spinTimer > 0) { b.spinTimer -= rawDt; b.mesh.rotation.y += rawDt * 18; } else if (Math.random() < 0.004) b.spinTimer = 0.45;
                 let nearest = null, bd = 68;
                 bots.forEach(o => { if (o.alive && !o.chute && o.team !== b.team) { const d = b.mesh.position.distanceTo(o.mesh.position); if (d < bd) { bd = d; nearest = o; } } });
                 if (player.alive && playerTeam !== b.team) { const pd = b.mesh.position.distanceTo(player.pos); if (pd < bd) { bd = pd; nearest = { isPlayer: true, pos: player.pos }; } }
-
                 const rallyBoost = (rallyTimer > 0 && b.team === playerTeam) ? 1.38 : 1;
                 const habitSpd = b.archetype === 'screamer' ? 9.4 : (b.archetype === 'aggressive' ? 8.2 : (b.archetype === 'camper' ? 2.2 : (b.archetype === 'cautious' ? 4.8 : 6.6)));
                 if (nearest) {
                     const tp = nearest.isPlayer ? nearest.pos : nearest.mesh.position;
                     if (b.spinTimer <= 0) b.mesh.lookAt(tp.x, 0, tp.z);
                     const shouldMove = b.archetype === 'kamikaze' || b.archetype === 'screamer' || (b.archetype === 'camper' && bd > 28) || (b.archetype === 'cautious' && bd > 20) || (b.archetype === 'aggressive');
-                    if (shouldMove) {
-                        const dirSign = (b.archetype === 'cautious' && bd < 11) ? -1 : 1;
-                        const mv = new THREE.Vector3().subVectors(tp, b.mesh.position).setY(0).normalize().multiplyScalar(dirSign);
-                        b.mesh.position.x += mv.x * habitSpd * rallyBoost * rawDt; b.mesh.position.z += mv.z * habitSpd * rallyBoost * rawDt;
-                        resolveCollision(b.mesh.position, 0.85);
-                    }
+                    if (shouldMove) { const dirSign = (b.archetype === 'cautious' && bd < 11) ? -1 : 1; const mv = new THREE.Vector3().subVectors(tp, b.mesh.position).setY(0).normalize().multiplyScalar(dirSign); b.mesh.position.x += mv.x * habitSpd * rallyBoost * rawDt; b.mesh.position.z += mv.z * habitSpd * rallyBoost * rawDt; resolveCollision(b.mesh.position, 0.85); }
                     b.fireCooldown -= rawDt;
-                    if (b.fireCooldown <= 0) {
-                        b.fireCooldown = b.archetype === 'aggressive' ? 0.42 : 0.62;
-                        if (Math.random() < 0.34) {
-                            if (nearest.isPlayer) damagePlayer(b.archetype === 'kamikaze' ? 28 : 11, b.name, b.team, b.archetype === 'kamikaze' ? 'KAMIKAZE' : 'Rifle', b, b.mesh.position);
-                            else damageBot(nearest, 34, b.name, b.team, 'Rifle', false, false);
-                        }
-                    }
+                    if (b.fireCooldown <= 0) { b.fireCooldown = b.archetype === 'aggressive' ? 0.42 : 0.62; if (Math.random() < 0.34) { if (nearest.isPlayer) damagePlayer(b.archetype === 'kamikaze' ? 28 : 11, b.name, b.team, b.archetype === 'kamikaze' ? 'KAMIKAZE' : 'Rifle', b, b.mesh.position); else damageBot(nearest, 34, b.name, b.team, 'Rifle', false, false); } }
                 } else {
                     const o = OBJECTIVES[currentMode === 'koth' ? activeKothIdx : (b.targetObjIdx % OBJECTIVES.length)], mv = new THREE.Vector3(o.x - b.mesh.position.x, 0, o.z - b.mesh.position.z);
                     if (mv.length() > 6 && b.archetype !== 'camper') { mv.normalize(); b.mesh.position.x += mv.x * habitSpd * rallyBoost * rawDt; b.mesh.position.z += mv.z * habitSpd * rallyBoost * rawDt; b.mesh.lookAt(o.x, 0, o.z); resolveCollision(b.mesh.position, 0.85); }
@@ -1389,8 +1433,8 @@
         };
         window.mpHostLaunchMatch = async () => {
             if (!mpUser || !roomDocRef) { startMatch(); return; }
-            const chosenMap = selectedMaps[rotationIdx % selectedMaps.length];
-            const chosenMode = selectedModes[rotationIdx % selectedModes.length];
+            const chosenMap = selectedMaps[Math.floor(Math.random() * selectedMaps.length)];
+            const chosenMode = selectedModes[Math.floor(Math.random() * selectedModes.length)];
             const cfg = { hostUid: mpUser.uid, map: chosenMap, mode: chosenMode, mapRotation: selectedMaps, modeRotation: selectedModes, lowGrav, ticketsAllies: 50, ticketsAxis: 50, matchId: `${Date.now()}`, startedAt: Date.now() };
             window.roomMatchConfig = cfg; lastStartedMatchId = cfg.matchId;
             await setDoc(roomDocRef, cfg, { merge: true }).catch(() => {});
