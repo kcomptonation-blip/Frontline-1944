@@ -52,7 +52,6 @@
         .ww2-btn-deploy:hover { filter: brightness(1.1); transform: translateY(-1px); }
         .ww2-btn-deploy:active { transform: translateY(1px); }
 
-        /* Sniper Scope strictly hidden by default */
         #sniper-scope {
             display: none;
             position: fixed;
@@ -73,7 +72,6 @@
         .scope-line-h { position: absolute; left: 0; right: 0; top: 50%; height: 2px; background: rgba(0,0,0,0.88); transform: translateY(-50%); }
         .scope-line-v { position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; background: rgba(0,0,0,0.88); transform: translateX(-50%); }
 
-        /* Crosshair */
         #crosshair {
             position: fixed; left: 50%; top: 50%; width: 22px; height: 22px;
             transform: translate(-50%, -50%); pointer-events: none; z-index: 12;
@@ -98,7 +96,6 @@
             transition: box-shadow 0.08s ease;
         }
 
-        /* Directional Damage Indicator */
         #dmg-dir-wrap {
             display: none;
             position: fixed; left: 50%; top: 50%;
@@ -116,7 +113,6 @@
             filter: drop-shadow(0 0 6px rgba(239, 68, 68, 0.8));
         }
 
-        /* Aim-only Floating Name Tag */
         #aim-nametag {
             display: none;
             position: fixed;
@@ -146,9 +142,9 @@
 
     <!-- Sniper Scope Overlay -->
     <div id="sniper-scope">
-            <button id="btn-resume" type="button" class="w-full py-2.5 rounded-lg ww2-btn-deploy font-ww2 text-lg uppercase mb-2">Resume</button>
-            <button id="btn-pause-music" type="button" class="w-full py-2 rounded-lg ww2-btn font-ww2 text-sm uppercase mb-2">Music: ON</button>
-            <button id="btn-main-menu" type="button" class="w-full py-2 rounded-lg ww2-btn font-ww2 text-sm uppercase text-red-300 border-red-400/40 hover:bg-red-500/20">Return to Main Menu</button>
+        <div class="scope-ring">
+            <div class="scope-line-h"></div>
+            <div class="scope-line-v"></div>
         </div>
     </div>
 
@@ -187,12 +183,12 @@
 
             <!-- Multiplayer Create / Join Room Bar -->
             <div class="mb-4 bg-black/45 border border-amber-500/25 rounded-lg p-2.5 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2">
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-2 flex-wrap">
                     <button id="btn-create-room" type="button" class="ww2-btn px-3 py-1.5 rounded font-ww2 text-xs uppercase text-amber-300 border-amber-400/40">Create Room</button>
                     <input id="input-join-room" type="text" maxlength="10" placeholder="ROOM CODE" class="w-28 rounded bg-black/60 border border-white/15 px-2 py-1.5 text-xs font-ww2 uppercase tracking-wider text-white focus:outline-none focus:border-amber-400" />
                     <button id="btn-join-room" type="button" class="ww2-btn px-3 py-1.5 rounded font-ww2 text-xs uppercase text-sky-300 border-sky-400/40">Join Room</button>
                 </div>
-                <div id="mp-status" class="text-[11px] font-ww2 uppercase tracking-wider text-stone-400 text-right">Solo / Local Room</div>
+                <div id="mp-status" class="text-[11px] font-ww2 uppercase tracking-wider text-stone-400 text-right">Connecting...</div>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
@@ -231,7 +227,7 @@
                     <button type="button" data-class="medic" class="class-btn ww2-btn rounded-lg p-2.5 text-left">
                         <div class="font-ww2 text-sm font-bold text-amber-300">Medic</div>
                         <div class="text-[10px] text-stone-300">M1 Carbine / StG44</div>
-                        <div class="text-[9px] text-stone-400">Fast Revive [E]</div>
+                        <div class="text-[9px] text-stone-400">Heal Bag [F] & Revive [E]</div>
                     </button>
                     <button type="button" data-class="heavy" class="class-btn ww2-btn rounded-lg p-2.5 text-left">
                         <div class="font-ww2 text-sm font-bold text-orange-300">Heavy MG</div>
@@ -260,7 +256,7 @@
                 DEPLOY
             </button>
             <div class="mt-2.5 text-center text-[10px] text-stone-400">
-                WASD Move • Space Jump • C Crouch • Mouse Aim • LMB Shoot • RMB ADS • [1-2] Weapons • [R] Reload/Respawn • [G] Hold Nade • [E] Revive • [3-6] Streaks • [TAB] Board • [T/Enter] Chat
+                WASD Move • Space Jump • C Crouch • Mouse Aim • LMB Shoot • RMB ADS • [1-2] Weapons • [R] Reload/Respawn • [G] Hold Nade • [E] Revive • [F] Heal Bag • [3-6] Streaks • [TAB] Board • [T/Enter] Chat
             </div>
         </div>
     </div>
@@ -393,7 +389,9 @@
                 <label class="text-xs text-stone-300">Mouse Sensitivity: <span id="sens-val">1.0</span></label>
                 <input id="sens-slider" type="range" min="0.3" max="2.5" step="0.1" value="1.0" class="w-full mt-1" />
             </div>
-            <button id="btn-resume" type="button" class="w-full py-2.5 rounded-lg ww2-btn-deploy font-ww2 text-lg uppercase">Resume</button>
+            <button id="btn-resume" type="button" class="w-full py-2.5 rounded-lg ww2-btn-deploy font-ww2 text-lg uppercase mb-2">Resume</button>
+            <button id="btn-pause-music" type="button" class="w-full py-2 rounded-lg ww2-btn font-ww2 text-sm uppercase mb-2">Music: ON</button>
+            <button id="btn-main-menu" type="button" class="w-full py-2 rounded-lg ww2-btn font-ww2 text-sm uppercase text-red-300 border-red-400/40 hover:bg-red-500/20">Return to Main Menu</button>
         </div>
     </div>
 
@@ -444,7 +442,6 @@
             osc.connect(gain); gain.connect(audioCtx.destination);
             osc.start(now); osc.stop(now + 0.45);
         }
-        // Fortnite-style layered headshot chime ping
         function playHeadshotPing() {
             if (!audioCtx) return;
             const now = audioCtx.currentTime;
@@ -517,21 +514,20 @@
             osc.start(now); osc.stop(now + 2.4);
         }
 
-        // Serious Procedural WW2 Background Music (minor drone chords + solemn timpani pulse)
+        // Serious Procedural WW2 Background Music
         let musicMuted = false;
         let musicInterval = null;
         let musicBeat = 0;
         const MUSIC_CHORDS = [
-            [73.42, 87.31, 110.00], // D minor (D2, F2, A2)
-            [58.27, 87.31, 116.54], // Bb major (Bb1, F2, Bb2)
-            [65.41, 77.78, 98.00],  // C minor / dark modal shift
-            [55.00, 82.41, 110.00]  // A minor/5th tension
+            [73.42, 87.31, 110.00],
+            [58.27, 87.31, 116.54],
+            [65.41, 77.78, 98.00],
+            [55.00, 82.41, 110.00]
         ];
         function playMusicStep() {
             if (!audioCtx || musicMuted || gameState !== 'playing') return;
             const now = audioCtx.currentTime;
             const chord = MUSIC_CHORDS[Math.floor(musicBeat / 4) % MUSIC_CHORDS.length];
-            // Deep low-string / brass drone on downbeat of each bar
             if (musicBeat % 4 === 0) {
                 chord.forEach((freq, idx) => {
                     const osc = audioCtx.createOscillator();
@@ -548,7 +544,6 @@
                     osc.start(now); osc.stop(now + 3.9);
                 });
             }
-            // Solemn marching timpani pulse
             if (musicBeat % 2 === 0) {
                 const tOsc = audioCtx.createOscillator();
                 const tGain = audioCtx.createGain();
@@ -573,6 +568,8 @@
             musicMuted = !musicMuted;
             const btn = document.getElementById('btn-music-toggle');
             if (btn) btn.textContent = musicMuted ? 'Music: OFF [M]' : 'Music: ON [M]';
+            const pBtn = document.getElementById('btn-pause-music');
+            if (pBtn) pBtn.textContent = musicMuted ? 'Music: OFF' : 'Music: ON';
         }
 
         // ==================== CONSTANTS & DATA ====================
@@ -583,7 +580,6 @@
             allies: ['Sgt.Miller', 'xX_GI_Joe_Xx', 'PattonFan44', 'NormandyKid', 'Capt_Reese', 'GarandPing', 'Medic_Dan', 'OmahaSniper'],
             axis:   ['Feldwebel99', 'StukaAce', 'KrautSniper', 'Hans_MG42', 'BerlinGhost', 'PanzerKing', 'LugerGod', 'IronCross_xX']
         };
-        // Tightened objectives across the ~310x310 map for faster-paced firefights
         const OBJECTIVES = [
             { id: 'A', x: -88, z: 98,   owner: 'allies',  progress: 0 },
             { id: 'B', x: -96, z: -18,  owner: 'neutral', progress: 0 },
@@ -653,7 +649,6 @@
             renderer.setSize(window.innerWidth, window.innerHeight);
         });
 
-        // Viewmodel group attached to camera
         const vmGroup = new THREE.Group();
         camera.add(vmGroup);
         function buildViewmodel(w) {
@@ -699,7 +694,7 @@
 
         const tickets = { allies: 50, axis: 50 };
         const uavTimer = { allies: 0, axis: 0 };
-        let matchTimer = 360; // 6 minutes
+        let matchTimer = 360;
         let dmgIndicatorTimer = 0;
         let lastAttackerPos = new THREE.Vector3();
         let spectateIdx = 0;
@@ -768,7 +763,7 @@
             if (kf.children.length > 5) kf.removeChild(kf.lastChild);
             setTimeout(() => { if (row.parentNode) row.remove(); }, 6000);
         }
-        function addChatMessage(sender, team, msg) {
+        function addChatMessage(sender, team, msg, fromNet = false) {
             const log = document.getElementById('chat-log');
             if (!log) return;
             const el = document.createElement('div');
@@ -776,6 +771,9 @@
             log.appendChild(el);
             log.scrollTop = log.scrollHeight;
             if (log.children.length > 30) log.removeChild(log.firstChild);
+            if (!fromNet && typeof window.mpSendChat === 'function') {
+                window.mpSendChat(sender, team, msg);
+            }
         }
         function flashHitmarker(isHS = false) {
             const hm = document.getElementById('hitmarker');
@@ -838,6 +836,12 @@
                 if (b.team === 'allies') alliesRows.push(makeRow(b.name, b.kills, b.deaths, false));
                 else axisRows.push(makeRow(b.name, b.kills, b.deaths, false));
             });
+            if (window.remotePlayersList) {
+                window.remotePlayersList.forEach(p => {
+                    if (p.team === 'allies') alliesRows.push(makeRow(`${p.name} (MP)`, p.kills || 0, p.deaths || 0, false));
+                    else axisRows.push(makeRow(`${p.name} (MP)`, p.kills || 0, p.deaths || 0, false));
+                });
+            }
             document.getElementById('sb-allies').innerHTML = alliesRows.join('');
             document.getElementById('sb-axis').innerHTML = axisRows.join('');
         }
@@ -924,7 +928,6 @@
         function moveBotWithAvoidance(bot, moveVec, speed, dt) {
             const p = bot.mesh.position;
             const prevX = p.x, prevZ = p.z;
-            // Try sliding independently along X and Z to avoid getting stuck on corners
             const stepX = moveVec.x * speed * dt;
             const stepZ = moveVec.z * speed * dt;
             p.x += stepX;
@@ -934,7 +937,6 @@
             resolveCollision(p, 0.85);
             const blockedZ = Math.abs(p.z - prevZ) < Math.abs(stepZ) * 0.25 && Math.abs(stepZ) > 0.001;
             if (blockedX || blockedZ) {
-                // Nudge perpendicularly around the obstacle
                 const side = bot.strafeDir || 1;
                 p.x += (-moveVec.z * side) * speed * dt * 0.9;
                 p.z += (moveVec.x * side) * speed * dt * 0.9;
@@ -955,14 +957,12 @@
             scene.background = new THREE.Color(theme.sky);
             scene.fog = new THREE.FogExp2(theme.sky, theme.fog);
 
-            // Sky dome
             const skyDome = new THREE.Mesh(
                 new THREE.SphereGeometry(420, 16, 12),
                 new THREE.MeshBasicMaterial({ color: theme.sky, side: THREE.BackSide })
             );
             mapGroup.add(skyDome);
 
-            // Ground plane
             const ground = new THREE.Mesh(
                 new THREE.PlaneGeometry(MAP_HALF * 2.2, MAP_HALF * 2.2),
                 new THREE.MeshLambertMaterial({ color: theme.ground })
@@ -970,7 +970,6 @@
             ground.rotation.x = -Math.PI / 2;
             mapGroup.add(ground);
 
-            // Scattered cover & buildings keeping objectives clear
             const layout = [
                 [-45, 45, 16, 12, 11], [45, -45, 18, 12, 13],
                 [-52, -52, 14, 14, 10], [52, 52, 14, 16, 12],
@@ -984,7 +983,6 @@
                 addBuilding(x, z, w, d, type === 'trenches' ? Math.min(h, 4.5) : h, idx % 2 === 0 ? theme.wall : theme.accent);
             });
 
-            // Helper: Wrecked Low-Poly Tank
             const addTank = (x, z, rotY, col = 0x3f4a3c) => {
                 const tg = new THREE.Group();
                 const hull = new THREE.Mesh(new THREE.BoxGeometry(3.8, 1.5, 6.2), new THREE.MeshLambertMaterial({ color: col }));
@@ -1003,7 +1001,6 @@
                 mapGroup.add(tg);
                 buildings.push({ minX: x - 2.6, maxX: x + 2.6, minZ: z - 3.2, maxZ: z + 3.2, h: 2.8 });
             };
-            // Helper: Central Stone Fountain
             const addFountain = (x, z) => {
                 const fg = new THREE.Group();
                 const basin = new THREE.Mesh(new THREE.CylinderGeometry(6.0, 6.5, 1.1, 10), new THREE.MeshLambertMaterial({ color: 0x78716c }));
@@ -1019,7 +1016,6 @@
                 mapGroup.add(fg);
                 buildings.push({ minX: x - 5.5, maxX: x + 5.5, minZ: z - 5.5, maxZ: z + 5.5, h: 2.2 });
             };
-            // Helper: Supply Crates & Sandbags
             const addCrates = (x, z) => {
                 const c1 = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.6, 2.0), new THREE.MeshLambertMaterial({ color: 0x854d0e }));
                 c1.position.set(x, 0.8, z);
@@ -1028,7 +1024,6 @@
                 mapGroup.add(c1, c2);
                 buildings.push({ minX: x - 1.2, maxX: x + 2.6, minZ: z - 1.2, maxZ: z + 1.3, h: 1.6 });
             };
-            // Helper: Low-Poly Tree
             const addTree = (x, z) => {
                 const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.5, 3.2, 6), new THREE.MeshLambertMaterial({ color: 0x5c4033 }));
                 trunk.position.set(x, 1.6, z);
@@ -1037,7 +1032,6 @@
                 mapGroup.add(trunk, leaves);
             };
 
-            // Place rich battlefield props across the map
             if (type === 'city') addFountain(4, -22);
             addTank(-38, -14, 0.4, 0x3f4a3c);
             addTank(42, 26, -2.1, 0x4b5563);
@@ -1047,7 +1041,6 @@
             [[-18, 38], [22, -40], [-62, -26], [62, 28], [-12, -82], [18, 82]].forEach(([x, z]) => addCrates(x, z));
             [[-120, 70], [120, -70], [-105, -80], [105, 80], [-28, -125], [30, 125], [-135, 0], [135, 0], [-60, 118], [60, -118]].forEach(([x, z]) => addTree(x, z));
 
-            // Extra detail props: sandbag walls, hedgerows, streetlamps & rubble
             const addSandbags = (x, z, rotY = 0) => {
                 const sb = new THREE.Mesh(new THREE.BoxGeometry(5.2, 1.15, 0.9), new THREE.MeshLambertMaterial({ color: 0xa89f81 }));
                 sb.position.set(x, 0.58, z); sb.rotation.y = rotY;
@@ -1574,6 +1567,13 @@
                 mmCtx.fillStyle = b.team === playerTeam ? '#60a5fa' : '#f87171';
                 mmCtx.fillRect(toM(b.mesh.position.x) - 2, toM(b.mesh.position.z) - 2, 4, 4);
             });
+            if (window.remotePlayersList) {
+                window.remotePlayersList.forEach(p => {
+                    if (!p.alive) return;
+                    mmCtx.fillStyle = p.team === playerTeam ? '#38bdf8' : '#fb7185';
+                    mmCtx.beginPath(); mmCtx.arc(toM(p.x), toM(p.z), 3.5, 0, Math.PI * 2); mmCtx.fill();
+                });
+            }
             if (player.alive) {
                 mmCtx.fillStyle = '#facc15';
                 mmCtx.beginPath(); mmCtx.arc(toM(player.pos.x), toM(player.pos.z), 3.5, 0, Math.PI * 2); mmCtx.fill();
@@ -1583,8 +1583,13 @@
         // ==================== EVENT LISTENERS ====================
         document.getElementById('btn-copy-room').onclick = () => {
             const code = document.getElementById('room-code-display').textContent;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(code).catch(() => {});
+            }
             const ta = document.createElement('textarea'); ta.value = code;
-            document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+            document.body.appendChild(ta); ta.select();
+            try { document.execCommand('copy'); } catch (e) {}
+            document.body.removeChild(ta);
             document.getElementById('btn-copy-room').textContent = 'Copied!';
             setTimeout(() => document.getElementById('btn-copy-room').textContent = 'Copy', 1200);
         };
@@ -1609,10 +1614,7 @@
         document.getElementById('btn-respawn').onclick = deployPlayer;
         document.getElementById('btn-play-again').onclick = startMatch;
         document.getElementById('btn-music-toggle').onclick = toggleMusic;
-        document.getElementById('btn-pause-music').onclick = () => {
-            toggleMusic();
-            document.getElementById('btn-pause-music').textContent = musicMuted ? 'Music: OFF' : 'Music: ON';
-        };
+        document.getElementById('btn-pause-music').onclick = toggleMusic;
         document.getElementById('btn-main-menu').onclick = () => {
             gameState = 'lobby';
             heldFlareType = null;
@@ -1641,7 +1643,7 @@
             if (chatOpen) {
                 if (e.code === 'Enter') {
                     const txt = chatInput.value.trim();
-                    if (txt) addChatMessage(callsign, playerTeam, txt);
+                    if (txt) addChatMessage(callsign, playerTeam, txt, false);
                     chatInput.value = ''; chatInput.classList.add('hidden'); chatOpen = false;
                 } else if (e.code === 'Escape') {
                     chatInput.value = ''; chatInput.classList.add('hidden'); chatOpen = false;
@@ -1763,7 +1765,6 @@
             if (uavTimer.allies > 0) uavTimer.allies -= dt;
             if (uavTimer.axis > 0) uavTimer.axis -= dt;
 
-            // 6-Minute Match Timer
             if (gameMode === 'conquest' && gameState === 'playing') {
                 matchTimer -= rawDt;
                 if (matchTimer <= 0) {
@@ -1777,7 +1778,6 @@
                 }
             }
 
-            // Directional Red Damage Arrow
             const dmgWrap = document.getElementById('dmg-dir-wrap');
             if (dmgIndicatorTimer > 0 && dmgWrap && gameState === 'playing') {
                 dmgIndicatorTimer -= rawDt;
@@ -1791,7 +1791,6 @@
                 dmgWrap.style.display = 'none';
             }
 
-            // Player Controls & Cameras
             if (bt.active) {
                 bt.elapsed += rawDt;
                 camera.fov = THREE.MathUtils.lerp(camera.fov, 72, rawDt * 18);
@@ -1819,7 +1818,6 @@
             } else if (gunner.active) {
                 gunner.timer -= rawDt;
                 gunner.angle += rawDt * 0.36;
-                // Fallback WASD / Arrow aiming inside the gunner seat
                 const aimSpd = 1.4 * rawDt;
                 if (keys['KeyA'] || keys['ArrowLeft'])  gunner.yaw += aimSpd;
                 if (keys['KeyD'] || keys['ArrowRight']) gunner.yaw -= aimSpd;
@@ -1868,7 +1866,6 @@
                     if (player.bleedout <= 0) damagePlayer(999, 'Bleedout', playerTeam === 'allies' ? 'axis' : 'allies', 'Downed', true);
                 }
 
-                // Revive prompt for downed allies
                 const promptEl = document.getElementById('hud-prompt');
                 const downedMate = bots.find(b => b.alive && b.downed && b.team === playerTeam && b.mesh.position.distanceTo(player.pos) < 4.5);
                 if (downedMate && !player.downed) {
@@ -1910,12 +1907,11 @@
                 player.recoilPitch = THREE.MathUtils.lerp(player.recoilPitch, 0, rawDt * 9);
                 camera.position.copy(player.pos);
                 camera.position.y = player.downed ? 0.65 : player.pos.y;
-                camera.rotation.set(player.pitch + player.recoilPitch, player.yaw, 0); // Lock Z roll = 0
+                camera.rotation.set(player.pitch + player.recoilPitch, player.yaw, 0);
                 const tgtFov = player.ads ? currentWeapon().fov : 72;
                 camera.fov = THREE.MathUtils.lerp(camera.fov, tgtFov, rawDt * 12);
                 camera.updateProjectionMatrix();
 
-                // Aim-only Head-Projected Name Tag
                 const aimTag = document.getElementById('aim-nametag');
                 const lookDir = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
                 let aimBot = null, aimBest = 140;
@@ -2002,7 +1998,6 @@
                         }
                     }
                 }
-                // AI jump physics
                 if (b.jumpY > 0 || b.jumpVy > 0) {
                     b.jumpVy -= 21 * dt;
                     b.jumpY += b.jumpVy * dt;
@@ -2012,7 +2007,6 @@
 
                 if (nearest) {
                     const tPos = nearest.isPlayer ? nearest.pos : nearest.mesh.position;
-                    // Occasionally trigger a CoD-style 360° trick shot spin or jump-shot
                     if (b.spinTimer <= 0 && b.jumpY === 0 && Math.random() < 0.008) {
                         b.spinTimer = 0.55;
                         b.jumpVy = 7.6 + Math.random() * 1.4;
@@ -2040,19 +2034,18 @@
                         if (Math.random() < (was360 ? 0.25 : 0.42)) {
                             if (nearest.isPlayer) {
                                 damagePlayer(14, b.name, b.team, was360 ? '360° NO-SCOPE' : 'Rifle', false, b.mesh.position);
-                                if (was360) { showPopup(`${b.name} HIT A 360° NO-SCOPE!`, '#f43f5e'); addChatMessage(b.name, b.team, 'CLIPPED THAT 360 NO-SCOPE LMAO'); }
+                                if (was360) { showPopup(`${b.name} HIT A 360° NO-SCOPE!`, '#f43f5e'); addChatMessage(b.name, b.team, 'CLIPPED THAT 360 NO-SCOPE LMAO', true); }
                             } else {
                                 damageBot(nearest, 34, b.name, b.team, was360 ? '360° NO-SCOPE' : 'Rifle', false, false);
                                 if (!nearest.alive) {
                                     b.kills++; b.streak = (b.streak || 0) + 1;
-                                    if (b.streak === 5) { uavTimer[b.team] = 16; addChatMessage(b.name, b.team, 'Called in Recon!'); }
-                                    if (b.streak === 8) { callBarrageAt(nearest.mesh.position, b.name, b.team); addChatMessage(b.name, b.team, 'Artillery inbound!'); }
+                                    if (b.streak === 5) { uavTimer[b.team] = 16; addChatMessage(b.name, b.team, 'Called in Recon!', true); }
+                                    if (b.streak === 8) { callBarrageAt(nearest.mesh.position, b.name, b.team); addChatMessage(b.name, b.team, 'Artillery inbound!', true); }
                                 }
                             }
                         }
                     }
                 } else {
-                    // Objective-focused spread-out navigation
                     let obj = OBJECTIVES[b.targetObjIdx % OBJECTIVES.length];
                     if (obj.owner === b.team) {
                         const unowned = OBJECTIVES.filter(o => o.owner !== b.team);
@@ -2071,7 +2064,6 @@
                 }
             }
 
-            // Objective Capture (+20 lives)
             OBJECTIVES.forEach(o => {
                 let aCnt = 0, xCnt = 0;
                 if (player.alive && !player.downed && Math.hypot(player.pos.x - o.x, player.pos.z - o.z) < 12) {
@@ -2095,7 +2087,6 @@
                 objMeshes[o.id].ring.material.color.setHex(col);
             });
 
-            // Projectiles: Grenades, Flares, Shells, Planes, Tracers
             for (let i = grenades.length - 1; i >= 0; i--) {
                 const g = grenades[i]; g.fuse -= dt; g.vel.y -= 20 * dt;
                 g.mesh.position.addScaledVector(g.vel, dt);
@@ -2140,7 +2131,7 @@
                 m.vel.y -= 18 * dt;
                 m.mesh.position.addScaledVector(m.vel, dt);
                 if (m.mesh.position.y < 0.18) { m.mesh.position.y = 0.18; m.vel.set(0, 0, 0); }
-                if (player.alive && !player.downed && player.team === m.team && player.pos.distanceTo(m.mesh.position) < 6.5) {
+                if (player.alive && !player.downed && playerTeam === m.team && player.pos.distanceTo(m.mesh.position) < 6.5) {
                     player.hp = Math.min(100, player.hp + 18 * dt);
                 }
                 for (const b of bots) {
@@ -2155,16 +2146,14 @@
                 if (tracers[i].life <= 0) { scene.remove(tracers[i].line); tracers.splice(i, 1); }
             }
 
-            // Ambient Trash Talk
             chatCooldown -= rawDt;
             if (chatCooldown <= 0) {
                 chatCooldown = 7 + Math.random() * 6;
                 const enemyTeam = playerTeam === 'allies' ? 'axis' : 'allies';
                 const names = BOT_NAMES[enemyTeam];
-                addChatMessage(names[Math.floor(Math.random() * names.length)], enemyTeam, TRASH_TALK[Math.floor(Math.random() * TRASH_TALK.length)]);
+                addChatMessage(names[Math.floor(Math.random() * names.length)], enemyTeam, TRASH_TALK[Math.floor(Math.random() * TRASH_TALK.length)], true);
             }
 
-            // Victory / Zombie Wave Check
             if (gameMode === 'zombies') {
                 const zombiesAlive = bots.filter(b => b.isZombie && b.alive).length;
                 if (zombiesAlive === 0 && player.alive) {
@@ -2198,13 +2187,24 @@
         };
     </script>
 
-    <!-- ==================== REAL-TIME MULTIPLAYER ROOMS ==================== -->
+    <!-- ==================== REAL-TIME MULTIPLAYER ROOMS (FIREBASE) ==================== -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, onSnapshot, collection, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, doc, setDoc, onSnapshot, collection, deleteDoc, addDoc, limit, query } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        // Your Frontline-1944 Firebase Config (falls back to __firebase_config if provided)
+        const EMBEDDED_FIREBASE_CONFIG = {
+            apiKey: "AIzaSyAkO73ZSb-ZUIJEYn74rpqU0TbgNpordjk",
+            authDomain: "frontline-1944-c43e6.firebaseapp.com",
+            projectId: "frontline-1944-c43e6",
+            storageBucket: "frontline-1944-c43e6.firebasestorage.app",
+            messagingSenderId: "19712741837",
+            appId: "1:19712741837:web:6912ad61115523e1237484",
+            measurementId: "G-Y0HERP50L6"
+        };
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'frontline-1944';
         let db = null;
         let auth = null;
         let mpUser = null;
@@ -2212,7 +2212,10 @@
         let unsubPlayers = null;
         let unsubChat = null;
         let mpSyncTimer = null;
-        const remotePlayers = new Map(); // uid -> { mesh, data }
+        let myDocRef = null;
+        let chatColRef = null;
+        const remotePlayers = new Map();
+        window.remotePlayersList = [];
 
         const statusEl = document.getElementById('mp-status');
         const roomDisplayEl = document.getElementById('room-code-display');
@@ -2234,11 +2237,10 @@
         async function ensureMultiplayerReady() {
             if (mpUser && db) return true;
             try {
-                if (typeof __firebase_config === 'undefined') {
-                    setMpStatus('Offline Mode (No Server)', '#f87171');
-                    return false;
+                let firebaseConfig = EMBEDDED_FIREBASE_CONFIG;
+                if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                    firebaseConfig = typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config;
                 }
-                const firebaseConfig = JSON.parse(__firebase_config);
                 const app = initializeApp(firebaseConfig);
                 auth = getAuth(app);
                 db = getFirestore(app);
@@ -2251,7 +2253,7 @@
                 return Boolean(mpUser);
             } catch (err) {
                 console.error('Multiplayer init error:', err);
-                setMpStatus('Connection Failed', '#f87171');
+                setMpStatus('Auth/DB Error (Check Firebase)', '#f87171');
                 return false;
             }
         }
@@ -2261,7 +2263,21 @@
                 if (rp.mesh && typeof scene !== 'undefined') scene.remove(rp.mesh);
             });
             remotePlayers.clear();
+            window.remotePlayersList = [];
         }
+
+        window.mpSendChat = async function (sender, team, msg) {
+            if (!chatColRef || !mpUser) return;
+            try {
+                await addDoc(chatColRef, {
+                    uid: mpUser.uid,
+                    sender,
+                    team,
+                    msg,
+                    createdAt: Date.now()
+                });
+            } catch (e) {}
+        };
 
         async function connectToRoom(code, isCreator = false) {
             const cleanCode = (code || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -2273,7 +2289,6 @@
             const ok = await ensureMultiplayerReady();
             if (!ok || !mpUser) return;
 
-            // Cleanup previous room listeners
             if (unsubPlayers) { unsubPlayers(); unsubPlayers = null; }
             if (unsubChat) { unsubChat(); unsubChat = null; }
             if (mpSyncTimer) { clearInterval(mpSyncTimer); mpSyncTimer = null; }
@@ -2283,11 +2298,10 @@
             if (roomDisplayEl) roomDisplayEl.textContent = cleanCode;
             if (joinInputEl) joinInputEl.value = cleanCode;
 
-            // Strictly use /artifacts/{appId}/public/data/{collectionName}
             const playersCol = collection(db, 'artifacts', appId, 'public', 'data', `fl44_room_${cleanCode}_players`);
-            const myDocRef = doc(db, 'artifacts', appId, 'public', 'data', `fl44_room_${cleanCode}_players`, mpUser.uid);
+            myDocRef = doc(db, 'artifacts', appId, 'public', 'data', `fl44_room_${cleanCode}_players`, mpUser.uid);
+            chatColRef = collection(db, 'artifacts', appId, 'public', 'data', `fl44_room_${cleanCode}_chat`);
 
-            // Push initial player presence
             await setDoc(myDocRef, {
                 uid: mpUser.uid,
                 name: (document.getElementById('input-callsign')?.value || 'Soldier').trim(),
@@ -2305,9 +2319,9 @@
                 updatedAt: Date.now()
             }, { merge: true });
 
-            // Listen for all players in the room (no complex queries)
             unsubPlayers = onSnapshot(playersCol, (snap) => {
                 const seen = new Set();
+                const list = [];
                 let count = 0;
                 snap.forEach((d) => {
                     const p = d.data();
@@ -2316,6 +2330,7 @@
                     count++;
                     if (p.uid === mpUser.uid) return;
                     seen.add(p.uid);
+                    list.push(p);
                     let rp = remotePlayers.get(p.uid);
                     if (!rp && typeof makeSoldierMesh === 'function' && typeof scene !== 'undefined') {
                         const mesh = makeSoldierMesh(p.team || 'allies', false);
@@ -2331,7 +2346,7 @@
                         rp.mesh.rotation.x = p.downed ? -Math.PI / 2.2 : 0;
                     }
                 });
-                // Remove disconnected players
+                window.remotePlayersList = list;
                 remotePlayers.forEach((rp, uid) => {
                     if (!seen.has(uid)) {
                         if (rp.mesh && typeof scene !== 'undefined') scene.remove(rp.mesh);
@@ -2341,12 +2356,24 @@
                 setMpStatus(`${isCreator ? 'Hosting' : 'In'} Room ${cleanCode} • ${count} Online`, '#4ade80');
             }, (err) => {
                 console.error('Room players listener error:', err);
-                setMpStatus('Sync Error', '#f87171');
+                setMpStatus('Sync Error (Check Rules)', '#f87171');
             });
 
-            // Sync local player state every 120ms while in a match
+            const seenChatIds = new Set();
+            unsubChat = onSnapshot(query(chatColRef, limit(25)), (snap) => {
+                snap.docChanges().forEach((chg) => {
+                    if (chg.type !== 'added' || seenChatIds.has(chg.doc.id)) return;
+                    seenChatIds.add(chg.doc.id);
+                    const c = chg.doc.data();
+                    if (!c || c.uid === mpUser.uid) return;
+                    if (typeof addChatMessage === 'function') {
+                        addChatMessage(c.sender || 'Player', c.team || 'allies', c.msg || '', true);
+                    }
+                });
+            }, () => {});
+
             mpSyncTimer = setInterval(() => {
-                if (!mpUser || !db) return;
+                if (!mpUser || !db || !myDocRef) return;
                 if (typeof gameState === 'undefined' || gameState === 'lobby') return;
                 setDoc(myDocRef, {
                     uid: mpUser.uid,
@@ -2366,19 +2393,23 @@
                 }, { merge: true }).catch(() => {});
             }, 120);
 
-            // Clean up player doc on tab close
-            window.addEventListener('beforeunload', () => {
-                if (mpUser && db) deleteDoc(myDocRef).catch(() => {});
-            });
-
             if (typeof showPopup === 'function') showPopup(`ROOM ${cleanCode} CONNECTED`, '#4ade80');
         }
+
+        window.addEventListener('beforeunload', () => {
+            if (mpUser && db && myDocRef) deleteDoc(myDocRef).catch(() => {});
+        });
 
         document.getElementById('btn-create-room')?.addEventListener('click', () => {
             connectToRoom(randomRoomCode(), true);
         });
         document.getElementById('btn-join-room')?.addEventListener('click', () => {
             connectToRoom(joinInputEl?.value || roomDisplayEl?.textContent || '', false);
+        });
+
+        // Auto-connect to Firebase Auth on lobby load so status is clear immediately
+        ensureMultiplayerReady().then((ok) => {
+            if (ok) setMpStatus('Online (Ready)', '#4ade80');
         });
     </script>
 </body>
