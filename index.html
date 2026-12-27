@@ -905,341 +905,53 @@
         window.addEventListener('mouseup', e => { if (e.button === 0) { mouseDown = false; if (nadeCharge.active && KILLSTREAK_CATALOG[nadeCharge.kind]) releaseChargeMeter(); } if (e.button === 2) { player.ads = false; syncSniperScope(); } });
         window.addEventListener('contextmenu', e => e.preventDefault());
 
-       function animate(now) {
-    requestAnimationFrame(animate);
-    const rawDt = Math.min(0.05, (now - lastTime) / 1000);
-    lastTime = now;
-
-    if (popupTimer > 0) {
-        popupTimer -= rawDt;
-        if (popupTimer <= 0) popupEl.classList.add('hidden');
-    }
-    if (multiKillTimer > 0) {
-        multiKillTimer -= rawDt;
-        if (multiKillTimer <= 0) multiKillCount = 0;
-    }
-    if (juggernautActive) {
-        juggernautTimer -= rawDt;
-        if (juggernautTimer <= 0) {
-            juggernautActive = false;
-            player.hp = Math.min(player.hp, 100);
-            showPopup('JUGGERNAUT EXPIRED', '#f87171');
-        }
-    }
-    if (player.hitFlash > 0) {
-        player.hitFlash -= rawDt;
-        if (player.hitFlash <= 0) {
-            document.getElementById('damage-vignette').style.boxShadow = 'inset 0 0 120px rgba(220, 38, 38, 0)';
-        }
-    }
-    if (concussionTimer > 0) concussionTimer -= rawDt;
-    if (bayonetCd > 0) bayonetCd -= rawDt;
-    if (mysteryBuffTimer > 0) mysteryBuffTimer -= rawDt;
-    if (medicBagCd > 0) medicBagCd -= rawDt;
-    if (rallyTimer > 0) rallyTimer -= rawDt;
-
-    const dmgWrap = document.getElementById('dmg-dir-wrap');
-    if (dmgIndicatorTimer > 0) {
-        dmgIndicatorTimer -= rawDt;
-        const relYaw = Math.atan2(-(lastAttackerPos.x - player.pos.x), -(lastAttackerPos.z - player.pos.z)) - player.yaw;
-        dmgWrap.style.display = 'block';
-        dmgWrap.style.transform = `translate(-50%, -50%) rotate(${relYaw}rad)`;
-    } else {
-        dmgWrap.style.display = 'none';
-    }
-
-    if (window.remotePlayersMap) {
-        window.remotePlayersMap.forEach(rp => {
-            if (rp.targetPos) rp.mesh.position.lerp(rp.targetPos, Math.min(1, rawDt * 14));
-            if (typeof rp.targetYaw === 'number') {
-                rp.mesh.rotation.y += (rp.targetYaw - rp.mesh.rotation.y) * Math.min(1, rawDt * 14);
+        function animate(now) {
+            requestAnimationFrame(animate);
+            const rawDt = Math.min(0.05, (now - lastTime) / 1000); lastTime = now;
+            if (popupTimer > 0) { popupTimer -= rawDt; if (popupTimer <= 0) popupEl.classList.add('hidden'); }
+            if (multiKillTimer > 0) { multiKillTimer -= rawDt; if (multiKillTimer <= 0) multiKillCount = 0; }
+            if (juggernautActive) { juggernautTimer -= rawDt; if (juggernautTimer <= 0) { juggernautActive = false; player.hp = Math.min(player.hp, 100); showPopup('JUGGERNAUT EXPIRED', '#f87171'); } }
+            if (player.hitFlash > 0) { player.hitFlash -= rawDt; if (player.hitFlash <= 0) document.getElementById('damage-vignette').style.boxShadow = 'inset 0 0 120px rgba(220, 38, 38, 0)'; }
+            if (concussionTimer > 0) concussionTimer -= rawDt; if (bayonetCd > 0) bayonetCd -= rawDt; if (mysteryBuffTimer > 0) mysteryBuffTimer -= rawDt; if (medicBagCd > 0) medicBagCd -= rawDt; if (rallyTimer > 0) rallyTimer -= rawDt;
+            const dmgWrap = document.getElementById('dmg-dir-wrap');
+            if (dmgIndicatorTimer > 0) { dmgIndicatorTimer -= rawDt; const relYaw = Math.atan2(-(lastAttackerPos.x - player.pos.x), -(lastAttackerPos.z - player.pos.z)) - player.yaw; dmgWrap.style.display = 'block'; dmgWrap.style.transform = `translate(-50%, -50%) rotate(${relYaw}rad)`; } else dmgWrap.style.display = 'none';
+            if (window.remotePlayersMap) window.remotePlayersMap.forEach(rp => { if (rp.targetPos) rp.mesh.position.lerp(rp.targetPos, Math.min(1, rawDt * 14)); if (typeof rp.targetYaw === 'number') rp.mesh.rotation.y += (rp.targetYaw - rp.mesh.rotation.y) * Math.min(1, rawDt * 14); });
+            if (gameState === 'lobby' || gameState === 'voting') { lobbyAngle += rawDt * 0.14; camera.position.set(Math.sin(lobbyAngle) * 145, 58, Math.cos(lobbyAngle) * 145); camera.lookAt(0, 8, 0); renderer.render(scene, camera); return; }
+            if (introFly.active) { introFly.elapsed += rawDt; const p = Math.min(1, introFly.elapsed / introFly.duration), ang = -0.9 + p * 1.8, r = 115 - p * 45; camera.position.set(Math.sin(ang) * r, 48 - p * 26, Math.cos(ang) * r); camera.lookAt(0, 4, 0); if (p >= 1) { introFly.active = false; camera.fov = 72; camera.updateProjectionMatrix(); syncSniperScope(); } renderer.render(scene, camera); return; }
+            if (duel.active) { if (duel.type === 'draw' && !duel.ready) { duel.timer -= rawDt; if (duel.timer <= 0) { duel.ready = true; document.getElementById('duel-status').textContent = 'FIRE!!'; playGarandPing(2); setTimeout(() => { if (duel.active && duel.type === 'draw') finishDuel(false); }, 1100); } } else if (duel.type === 'potato') { duel.potatoPct += duel.potatoDir * rawDt * duel.potatoSpeed; if (duel.potatoPct >= 100) { duel.potatoPct = 100; duel.potatoDir = -1; } if (duel.potatoPct <= 0) { duel.potatoPct = 0; duel.potatoDir = 1; } document.getElementById('duel-cursor').style.left = `${duel.potatoPct}%`; } renderer.render(scene, camera); return; }
+            if (bt.active) {
+                if (!bt.bullet) { endBulletTime(); renderer.render(scene, camera); return; }
+                bt.elapsed += rawDt; const t = Math.min(1, bt.elapsed / bt.flightEnd); bt.bullet.position.lerpVectors(bt.start, bt.end, t); bt.bullet.lookAt(bt.end);
+                if (bt.trail) bt.trail.geometry.setFromPoints([bt.start.clone().lerp(bt.end, Math.max(0, t - 0.25)), bt.bullet.position.clone()]);
+                const back = new THREE.Vector3().subVectors(bt.start, bt.end).normalize(); camera.position.copy(bt.bullet.position).addScaledVector(back, 2.0).add(new THREE.Vector3(0, 0.35, 0)); camera.lookAt(bt.end);
+                if (t >= 1 && !bt.impacted) { bt.impacted = true; playHeadshotPing(pingStack++); flashHitmarker(true); if (bt.target) damageBot(bt.target, 200, callsign, playerTeam, bt.weaponName, true, true); endBulletTime(); }
+                renderer.render(scene, camera); return;
             }
-        });
-    }
-
-    if (gameState === 'lobby' || gameState === 'voting') {
-        lobbyAngle += rawDt * 0.14;
-        camera.position.set(Math.sin(lobbyAngle) * 145, 58, Math.cos(lobbyAngle) * 145);
-        camera.lookAt(0, 8, 0);
-        renderer.render(scene, camera);
-        return;
-    }
-
-    if (introFly.active) {
-        introFly.elapsed += rawDt;
-        const p = Math.min(1, introFly.elapsed / introFly.duration);
-        const ang = -0.9 + p * 1.8;
-        const r = 115 - p * 45;
-        camera.position.set(Math.sin(ang) * r, 48 - p * 26, Math.cos(ang) * r);
-        camera.lookAt(0, 4, 0);
-        if (p >= 1) {
-            introFly.active = false;
-            camera.fov = 72;
-            camera.updateProjectionMatrix();
-            syncSniperScope();
-        }
-        renderer.render(scene, camera);
-        return;
-    }
-
-    if (duel.active) {
-        if (duel.type === 'draw' && !duel.ready) {
-            duel.timer -= rawDt;
-            if (duel.timer <= 0) {
-                duel.ready = true;
-                document.getElementById('duel-status').textContent = 'FIRE!!';
-                playGarandPing(2);
-                setTimeout(() => {
-                    if (duel.active && duel.type === 'draw') finishDuel(false);
-                }, 1100);
+            if (gunner.active) {
+                gunner.timer -= rawDt; gunner.angle += rawDt * 0.55;
+                camera.position.set(Math.cos(gunner.angle) * 78, 46, Math.sin(gunner.angle) * 78); camera.lookAt(0, 2, 0);
+                gunner.fireCd -= rawDt;
+                if (gunner.fireCd <= 0) {
+                    gunner.fireCd = 0.22;
+                    const targetBot = bots.find(b => b.alive && (isFfaMode() || b.team !== playerTeam));
+                    if (targetBot) { const tp = targetBot.mesh.position.clone().add(new THREE.Vector3(0, 1.0, 0)); spawnTracer(camera.position.clone(), tp, 0xfacc15); playGunshot('mg42', 18); damageBot(targetBot, 55, callsign, playerTeam, 'PLANE GUNNER', true, false); }
+                }
+                if (gunner.timer <= 0) { gunner.active = false; syncSniperScope(); showPopup('PLANE GUNNER COMPLETE', '#facc15'); }
+                renderer.render(scene, camera); return;
             }
-        } else if (duel.type === 'potato') {
-            duel.potatoPct += duel.potatoDir * rawDt * duel.potatoSpeed;
-            if (duel.potatoPct >= 100) { duel.potatoPct = 100; duel.potatoDir = -1; }
-            if (duel.potatoPct <= 0) { duel.potatoPct = 0; duel.potatoDir = 1; }
-            document.getElementById('duel-cursor').style.left = `${duel.potatoPct}%`;
-        }
-        renderer.render(scene, camera);
-        return;
-    }
 
-    if (bt.active) {
-        if (!bt.bullet) {
-            endBulletTime();
-            renderer.render(scene, camera);
-            return;
-        }
-        bt.elapsed += rawDt;
-        const t = Math.min(1, bt.elapsed / bt.flightEnd);
-        bt.bullet.position.lerpVectors(bt.start, bt.end, t);
-        bt.bullet.lookAt(bt.end);
-        if (bt.trail) {
-            bt.trail.geometry.setFromPoints([
-                bt.start.clone().lerp(bt.end, Math.max(0, t - 0.25)),
-                bt.bullet.position.clone()
-            ]);
-        }
-        const back = new THREE.Vector3().subVectors(bt.start, bt.end).normalize();
-        camera.position.copy(bt.bullet.position).addScaledVector(back, 2.0).add(new THREE.Vector3(0, 0.35, 0));
-        camera.lookAt(bt.end);
-        if (t >= 1 && !bt.impacted) {
-            bt.impacted = true;
-            playHeadshotPing(pingStack++);
-            flashHitmarker(true);
-            if (bt.target) damageBot(bt.target, 200, callsign, playerTeam, bt.weaponName, true, true);
-            endBulletTime();
-        }
-        renderer.render(scene, camera);
-        return;
-    }
-
-    if (gunner.active) {
-        gunner.timer -= rawDt;
-        gunner.angle += rawDt * 0.55;
-        const gx = Math.cos(gunner.angle) * 78;
-        const gz = Math.sin(gunner.angle) * 78;
-        camera.position.set(gx, 46, gz);
-        camera.lookAt(0, 2, 0);
-        gunner.fireCd -= rawDt;
-        if (gunner.fireCd <= 0) {
-            gunner.fireCd = 0.22;
-            const targetBot = bots.find(b => b.alive && (isFfaMode() || b.team !== playerTeam));
-            if (targetBot) {
-                const tp = targetBot.mesh.position.clone().add(new THREE.Vector3(0, 1.0, 0));
-                spawnTracer(camera.position.clone(), tp, 0xfacc15);
-                playGunshot('mg42', 18);
-                damageBot(targetBot, 55, callsign, playerTeam, 'PLANE GUNNER', true, false);
-            }
-        }
-        if (gunner.timer <= 0) {
-            gunner.active = false;
-            syncSniperScope();
-            showPopup('PLANE GUNNER COMPLETE', '#facc15');
-        }
-        renderer.render(scene, camera);
-        return;
-    }
-
-    const grav = lowGrav ? 7.5 : 21;
-    if (uavTimer.allies > 0) uavTimer.allies -= rawDt;
-    if (uavTimer.axis > 0) uavTimer.axis -= rawDt;
-    if (gameState === 'playing') {
-        aiStreakTimer -= rawDt;
-        if (aiStreakTimer <= 0) {
-            aiStreakTimer = 22 + Math.random() * 14;
-            triggerAiRandomStreak();
-        }
-    }
-
-    drivableTanks.forEach(tk => {
-        if (tk.falling) {
-            tk.mesh.position.y -= 18 * rawDt;
-            if (tk.mesh.position.y <= 0) {
-                tk.mesh.position.y = 0;
-                tk.falling = false;
-                explodeAt(tk.mesh.position, 12, 120, callsign, tk.team, 'TANK DROP', 1.4);
-            }
-        }
-    });
-
-    for (let i = carpetBombers.length - 1; i >= 0; i--) {
-        const cb = carpetBombers[i];
-        cb.mesh.position.x += 34 * rawDt;
-        cb.bombCd -= rawDt;
-        if (cb.bombCd <= 0 && Math.abs(cb.mesh.position.x) < MAP_HALF - 15) {
-            cb.bombCd = 0.28;
-            shells.push({
-                pos: new THREE.Vector3(cb.mesh.position.x, 58, cb.mesh.position.z + (Math.random() - 0.5) * 18),
-                vy: -34,
-                owner: cb.owner,
-                team: cb.team
-            });
-        }
-        if (cb.mesh.position.x > MAP_HALF + 120) {
-            scene.remove(cb.mesh);
-            carpetBombers.splice(i, 1);
-        }
-    }
-
-    for (let i = dropPlanes.length - 1; i >= 0; i--) {
-        const dp = dropPlanes[i];
-        dp.mesh.position.x += 28 * rawDt;
-        dp.mesh.userData.propL.rotation.x += rawDt * 35;
-        dp.mesh.userData.propR.rotation.x += rawDt * 35;
-        if (dp.dropsLeft > 0 && dp.mesh.position.x >= dp.targetX - 32) {
-            dp.dropCd -= rawDt;
-            if (dp.dropCd <= 0) {
-                dp.dropCd = 0.55;
-                dp.dropsLeft--;
-                const m = makeSoldierMesh(dp.team);
-                const ch = makeParachuteMesh(dp.team);
-                m.add(ch);
-                m.position.set(
-                    dp.mesh.position.x + (Math.random() - 0.5) * 4,
-                    dp.mesh.position.y - 4,
-                    dp.mesh.position.z + (Math.random() - 0.5) * 10
-                );
-                scene.add(m);
-                playScream(m.position.distanceTo(player.pos));
-                bots.push({
-                    id: `para_${Date.now()}_${dp.dropsLeft}`,
-                    name: `Airborne #${5 - dp.dropsLeft}`,
-                    team: dp.team,
-                    ffa: isFfaMode(),
-                    archetype: 'screamer',
-                    isPara: true,
-                    paraLife: 30,
-                    mesh: m,
-                    hp: 100,
-                    alive: true,
-                    respawnTimer: 99,
-                    fireCooldown: 0.7,
-                    jumpY: m.position.y,
-                    jumpVy: 0,
-                    spinTimer: 0,
-                    flipTimer: 0,
-                    flipDir: 1,
-                    chute: ch,
-                    targetObjIdx: 2,
-                    kills: 0,
-                    deaths: 0
-                });
-            }
-        }
-        if (dp.mesh.position.x > MAP_HALF + 140) {
-            scene.remove(dp.mesh);
-            dropPlanes.splice(i, 1);
-        }
-    }
-
-    if (blimpMesh) {
-        blimpMesh.position.x += 12 * rawDt;
-        if (uavTimer.allies <= 0 && uavTimer.axis <= 0) {
-            scene.remove(blimpMesh);
-            blimpMesh = null;
-        }
-    }
-
-    if (v1Rocket) {
-        v1Rocket.mesh.position.x += 52 * rawDt;
-        if (v1Rocket.mesh.position.x >= v1Rocket.tx) {
-            const ep = new THREE.Vector3(v1Rocket.tx, 0.5, v1Rocket.tz);
-            explodeAt(ep, 36, 280, v1Rocket.owner, v1Rocket.team, 'V-1 ROCKET', 2.4);
-            if ((isFfaMode() || v1Rocket.team !== playerTeam) && player.alive && player.pos.distanceTo(ep) < 36) {
-                damagePlayer(85, v1Rocket.owner, v1Rocket.team, 'V-1 ROCKET', null, ep);
-            }
-            scene.remove(v1Rocket.mesh);
-            v1Rocket = null;
-        }
-    }
-
-    for (let i = rockets.length - 1; i >= 0; i--) {
-        const r = rockets[i];
-        r.life -= rawDt;
-        r.mesh.position.addScaledVector(r.vel, rawDt);
-        const hb = bots.some(b => b.alive && (isFfaMode() || b.team !== r.team) && b.mesh.position.distanceTo(r.mesh.position) < 2.2);
-        const hp = !r.fromPlayer && player.alive && (isFfaMode() || r.team !== playerTeam) && player.pos.distanceTo(r.mesh.position) < 2.2;
-        if (hb || hp || r.mesh.position.y <= 0.3 || r.life <= 0) {
-            explodeAt(r.mesh.position, 16, 240, r.owner, r.team, r.label, 2.2, r.attackerBot || null);
-            if (hp) damagePlayer(55, r.owner, r.team, r.label, r.attackerBot || null, r.mesh.position);
-            scene.remove(r.mesh);
-            rockets.splice(i, 1);
-        }
-    }
-
-    for (let i = flares.length - 1; i >= 0; i--) {
-        const f = flares[i];
-        f.fuse -= rawDt;
-        f.vel.y -= grav * rawDt;
-        f.mesh.position.addScaledVector(f.vel, rawDt);
-        if (f.fuse <= 0) {
-            const dp = new THREE.Vector3(f.mesh.position.x, Math.max(0, f.mesh.position.y), f.mesh.position.z);
-            if (f.type === 'gunner' && f.ownerName === callsign) {
-                gunner.active = true;
-                gunner.timer = 16;
-                gunner.angle = 0;
-                gunner.fireCd = 0;
-                showPopup('FLARE CONFIRMED — PLANE GUNNER!', '#facc15');
-            } else {
-                executeStreak(f.type, f.team, f.ownerName, dp);
-            }
-            scene.remove(f.mesh);
-            flares.splice(i, 1);
-        }
-    }
-
-    mysteryCrates.forEach(mc => {
-        if (!mc.active) return;
-        if (mc.mesh.position.y > 1.1) {
-            mc.mesh.position.y += mc.velY * rawDt;
-            mc.pos.copy(mc.mesh.position);
-        } else if (player.alive && player.pos.distanceTo(mc.pos) < 5.5) {
-            mc.active = false;
-            mc.mesh.visible = false;
-            mysteryBuffTimer = 15;
-            player.nades = 4;
-            showPopup('JUGGERNAUT POD CLAIMED!', '#facc15');
-        }
-    });
-
-    for (let i = ragdolls.length - 1; i >= 0; i--) {
-        const r = ragdolls[i];
-        r.life -= rawDt;
-        r.vel.y -= grav * rawDt;
-        r.mesh.position.addScaledVector(r.vel, rawDt);
-        r.mesh.rotation.x += r.rotVel.x * rawDt;
-        r.mesh.rotation.y += r.rotVel.y * rawDt;
-        if (r.mesh.position.y < 0.25) {
-            r.mesh.position.y = 0.25;
-            r.vel.y *= -0.5;
-            r.vel.x *= 0.72;
-            r.vel.z *= 0.72;
-        }
-        if (r.life <= 0) {
-            scene.remove(r.mesh);
-            ragdolls.splice(i, 1);
-        }
-    }
+            const grav = lowGrav ? 7.5 : 21;
+            if (uavTimer.allies > 0) uavTimer.allies -= rawDt; if (uavTimer.axis > 0) uavTimer.axis -= rawDt;
+            if (gameState === 'playing') { aiStreakTimer -= rawDt; if (aiStreakTimer <= 0) { aiStreakTimer = 22 + Math.random() * 14; triggerAiRandomStreak(); } }
+            drivableTanks.forEach(tk => { if (tk.falling) { tk.mesh.position.y -= 18 * rawDt; if (tk.mesh.position.y <= 0) { tk.mesh.position.y = 0; tk.falling = false; explodeAt(tk.mesh.position, 12, 120, callsign, tk.team, 'TANK DROP', 1.4); } } });
+            for (let i = carpetBombers.length - 1; i >= 0; i--) { const cb = carpetBombers[i]; cb.mesh.position.x += 34 * rawDt; cb.bombCd -= rawDt; if (cb.bombCd <= 0 && Math.abs(cb.mesh.position.x) < MAP_HALF - 15) { cb.bombCd = 0.28; shells.push({ pos: new THREE.Vector3(cb.mesh.position.x, 58, cb.mesh.position.z + (Math.random() - 0.5) * 18), vy: -34, owner: cb.owner, team: cb.team }); } if (cb.mesh.position.x > MAP_HALF + 120) { scene.remove(cb.mesh); carpetBombers.splice(i, 1); } }
+            for (let i = dropPlanes.length - 1; i >= 0; i--) { const dp = dropPlanes[i]; dp.mesh.position.x += 28 * rawDt; dp.mesh.userData.propL.rotation.x += rawDt * 35; dp.mesh.userData.propR.rotation.x += rawDt * 35; if (dp.dropsLeft > 0 && dp.mesh.position.x >= dp.targetX - 32) { dp.dropCd -= rawDt; if (dp.dropCd <= 0) { dp.dropCd = 0.55; dp.dropsLeft--; const m = makeSoldierMesh(dp.team), ch = makeParachuteMesh(dp.team); m.add(ch); m.position.set(dp.mesh.position.x + (Math.random() - 0.5) * 4, dp.mesh.position.y - 4, dp.mesh.position.z + (Math.random() - 0.5) * 10); scene.add(m); playScream(m.position.distanceTo(player.pos)); bots.push({ id: `para_${Date.now()}_${dp.dropsLeft}`, name: `Airborne #${5 - dp.dropsLeft}`, team: dp.team, ffa: isFfaMode(), archetype: 'screamer', isPara: true, paraLife: 30, mesh: m, hp: 100, alive: true, respawnTimer: 99, fireCooldown: 0.7, jumpY: m.position.y, jumpVy: 0, spinTimer: 0, flipTimer: 0, flipDir: 1, chute: ch, targetObjIdx: 2, kills: 0, deaths: 0 }); } } if (dp.mesh.position.x > MAP_HALF + 140) { scene.remove(dp.mesh); dropPlanes.splice(i, 1); } }
+            if (blimpMesh) { blimpMesh.position.x += 12 * rawDt; if (uavTimer.allies <= 0 && uavTimer.axis <= 0) { scene.remove(blimpMesh); blimpMesh = null; } }
+            if (v1Rocket) { v1Rocket.mesh.position.x += 52 * rawDt; if (v1Rocket.mesh.position.x >= v1Rocket.tx) { const ep = new THREE.Vector3(v1Rocket.tx, 0.5, v1Rocket.tz); explodeAt(ep, 36, 280, v1Rocket.owner, v1Rocket.team, 'V-1 ROCKET', 2.4); if ((isFfaMode() || v1Rocket.team !== playerTeam) && player.alive && player.pos.distanceTo(ep) < 36) damagePlayer(85, v1Rocket.owner, v1Rocket.team, 'V-1 ROCKET', null, ep); scene.remove(v1Rocket.mesh); v1Rocket = null; } }
+            for (let i = rockets.length - 1; i >= 0; i--) { const r = rockets[i]; r.life -= rawDt; r.mesh.position.addScaledVector(r.vel, rawDt); const hb = bots.some(b => b.alive && (isFfaMode() || b.team !== r.team) && b.mesh.position.distanceTo(r.mesh.position) < 2.2), hp = !r.fromPlayer && player.alive && (isFfaMode() || r.team !== playerTeam) && player.pos.distanceTo(r.mesh.position) < 2.2; if (hb || hp || r.mesh.position.y <= 0.3 || r.life <= 0) { explodeAt(r.mesh.position, 16, 240, r.owner, r.team, r.label, 2.2, r.attackerBot || null); if (hp) damagePlayer(55, r.owner, r.team, r.label, r.attackerBot || null, r.mesh.position); scene.remove(r.mesh); rockets.splice(i, 1); } }
+            for (let i = flares.length - 1; i >= 0; i--) { const f = flares[i]; f.fuse -= rawDt; f.vel.y -= grav * rawDt; f.mesh.position.addScaledVector(f.vel, rawDt); if (f.fuse <= 0) { const dp = new THREE.Vector3(f.mesh.position.x, Math.max(0, f.mesh.position.y), f.mesh.position.z); if (f.type === 'gunner' && f.ownerName === callsign) { gunner.active = true; gunner.timer = 16; gunner.angle = 0; gunner.fireCd = 0; showPopup('FLARE CONFIRMED — PLANE GUNNER!', '#facc15'); } else executeStreak(f.type, f.team, f.ownerName, dp); scene.remove(f.mesh); flares.splice(i, 1); } }
+            mysteryCrates.forEach(mc => { if (!mc.active) return; if (mc.mesh.position.y > 1.1) { mc.mesh.position.y += mc.velY * rawDt; mc.pos.copy(mc.mesh.position); } else if (player.alive && player.pos.distanceTo(mc.pos) < 5.5) { mc.active = false; mc.mesh.visible = false; mysteryBuffTimer = 15; player.nades = 4; showPopup('JUGGERNAUT POD CLAIMED!', '#facc15'); } });
+            for (let i = ragdolls.length - 1; i >= 0; i--) { const r = ragdolls[i]; r.life -= rawDt; r.vel.y -= grav * rawDt; r.mesh.position.addScaledVector(r.vel, rawDt); r.mesh.rotation.x += r.rotVel.x * rawDt; r.mesh.rotation.y += r.rotVel.y * rawDt; if (r.mesh.position.y < 0.25) { r.mesh.position.y = 0.25; r.vel.y *= -0.5; r.vel.x *= 0.72; r.vel.z *= 0.72; } if (r.life <= 0) { scene.remove(r.mesh); ragdolls.splice(i, 1); } }
 
             if (gameState === 'playing' && player.alive) {
                 matchTimer -= rawDt; if (matchTimer <= 0) { matchTimer = 0; if (isFfaMode()) showEndScreen('TIME UP — FFA', `${player.kills} Kills • ${player.deaths} Deaths`); else showEndScreen(tickets.allies >= tickets.axis && playerTeam === 'allies' ? 'Victory!' : 'Defeat', `Allies ${tickets.allies} - Axis ${tickets.axis}`); }
@@ -1344,12 +1056,19 @@
             appId: "1:19712741837:web:6912ad61115523e1237484",
             measurementId: "G-Y0HERP50L6"
         };
+
         const appId = 'frontline-1944';
-        let db = null, auth = null, mpUser = null, currentRoomCode = 'EU1944', roomHostUid = null, lastStartedMatchId = null, isReady = false, latestRoomPlayers = [];
-        let unsubPlayers = null, unsubRoomMeta = null, unsubChat = null, mpSyncTimer = null, roomDocRef = null, myDocRef = null, chatColRef = null, lastSentKey = '';
-        const remotePlayers = new Map(); window.remotePlayersMap = remotePlayers; window.remotePlayersList = [];
+        let db = null, auth = null, mpUser = null;
+        let currentRoomCode = 'EU1944', roomHostUid = null, lastStartedMatchId = null, isReady = false, latestRoomPlayers = [];
+        let unsubPlayers = null, unsubRoomMeta = null, unsubChat = null, mpSyncTimer = null;
+        let roomDocRef = null, myDocRef = null, chatColRef = null, lastSentKey = '';
+        const remotePlayers = new Map();
+        window.remotePlayersMap = remotePlayers;
+        window.remotePlayersList = [];
+
         const setMpStatus = (t, c = '#a8a29e') => { const el = document.getElementById('mp-status'); if (el) { el.textContent = t; el.style.color = c; } };
         const randomRoomCode = () => Array.from({ length: 6 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('');
+        const getLocalCallsign = () => (document.getElementById('input-callsign')?.value || 'Soldier').trim() || 'Soldier';
 
         function renderRoomModal() {
             const listEl = document.getElementById('room-player-list'); if (!listEl) return;
@@ -1366,37 +1085,84 @@
         window.mpSyncTickets = async (a, x) => { if (mpUser && roomDocRef && roomHostUid === mpUser.uid) await setDoc(roomDocRef, { ticketsAllies: a, ticketsAxis: x, breakthroughStage, updatedAt: Date.now() }, { merge: true }).catch(() => {}); };
         window.mpCastVote = async voteIdx => { if (!mpUser || !roomDocRef) return; await setDoc(roomDocRef, { [`votes_${mpUser.uid}`]: voteIdx, updatedAt: Date.now() }, { merge: true }).catch(() => {}); };
         window.mpHostLaunchVotedMatch = async cfg => { if (!mpUser || !roomDocRef) { startMatch(cfg); return; } if (roomHostUid === mpUser.uid) { cfg.hostUid = mpUser.uid; window.roomMatchConfig = cfg; lastStartedMatchId = cfg.matchId; await setDoc(roomDocRef, cfg, { merge: true }).catch(() => {}); startMatch(cfg); } };
-        window.mpSyncNow = (force = false) => { if (!mpUser || !myDocRef) return; const px = +player.pos.x.toFixed(2), py = +player.pos.y.toFixed(2), pz = +player.pos.z.toFixed(2), pyaw = +player.yaw.toFixed(3), key = `${px},${py},${pz},${pyaw},${player.alive},${player.kills},${player.deaths},${isReady}`; if (!force && key === lastSentKey) return; lastSentKey = key; setDoc(myDocRef, { uid: mpUser.uid, name: (document.getElementById('input-callsign').value || 'Soldier').trim(), team: playerTeam, role: playerClass, ready: isReady, x: px, y: py, z: pz, yaw: pyaw, alive: player.alive, kills: player.kills, deaths: player.deaths, updatedAt: Date.now() }, { merge: true }).catch(() => {}); };
-        window.mpHostLaunchMatch = async () => { if (!mpUser || !roomDocRef) { startMatch(); return; } const chosenMap = selectedMaps[Math.floor(Math.random() * selectedMaps.length)], chosenMode = selectedModes[Math.floor(Math.random() * selectedModes.length)], cfg = { hostUid: mpUser.uid, map: chosenMap, mode: chosenMode, mapRotation: selectedMaps, modeRotation: selectedModes, lowGrav, ticketsAllies: 50, ticketsAxis: 50, breakthroughStage: 0, matchId: `${Date.now()}`, startedAt: Date.now() }; window.roomMatchConfig = cfg; lastStartedMatchId = cfg.matchId; await setDoc(roomDocRef, cfg, { merge: true }).catch(() => {}); startMatch(cfg); };
+        window.mpSyncNow = (force = false) => {
+            if (!mpUser || !myDocRef) return;
+            const px = +player.pos.x.toFixed(2), py = +player.pos.y.toFixed(2), pz = +player.pos.z.toFixed(2), pyaw = +player.yaw.toFixed(3);
+            const key = `${px},${py},${pz},${pyaw},${player.alive},${player.kills},${player.deaths},${isReady}`;
+            if (!force && key === lastSentKey) return; lastSentKey = key;
+            setDoc(myDocRef, { uid: mpUser.uid, name: getLocalCallsign(), team: playerTeam, role: playerClass, ready: isReady, x: px, y: py, z: pz, yaw: pyaw, alive: player.alive, kills: player.kills, deaths: player.deaths, updatedAt: Date.now() }, { merge: true }).catch(() => {});
+        };
+        window.mpHostLaunchMatch = async () => {
+            if (!mpUser || !roomDocRef) { startMatch(); return; }
+            const chosenMap = selectedMaps[Math.floor(Math.random() * selectedMaps.length)], chosenMode = selectedModes[Math.floor(Math.random() * selectedModes.length)];
+            const cfg = { hostUid: mpUser.uid, map: chosenMap, mode: chosenMode, mapRotation: selectedMaps, modeRotation: selectedModes, lowGrav, ticketsAllies: 50, ticketsAxis: 50, breakthroughStage: 0, matchId: `${Date.now()}`, startedAt: Date.now() };
+            window.roomMatchConfig = cfg; lastStartedMatchId = cfg.matchId;
+            await setDoc(roomDocRef, cfg, { merge: true }).catch(() => {}); startMatch(cfg);
+        };
         window.mpSendChat = async (sender, team, msg) => { if (chatColRef && mpUser) await addDoc(chatColRef, { uid: mpUser.uid, sender, team, msg, createdAt: Date.now() }).catch(() => {}); };
 
         async function ensureMultiplayerReady() {
             if (mpUser && db) return true;
-            try { const app = initializeApp(EMBEDDED_FIREBASE_CONFIG); auth = getAuth(app); db = getFirestore(app); await signInAnonymously(auth); mpUser = auth.currentUser; return true; }
+            try { const app = initializeApp(EMBEDDED_FIREBASE_CONFIG); auth = getAuth(app); db = getFirestore(app); await signInAnonymously(auth); mpUser = auth.currentUser; return Boolean(mpUser); }
             catch (err) { setMpStatus(`${err?.code || 'AUTH ERROR'}`, '#f87171'); return false; }
         }
+
         async function connectToRoom(code) {
             const clean = (code || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, ''); if (!clean) return;
             currentRoomCode = clean; document.getElementById('room-code-display').textContent = clean;
+            const localName = getLocalCallsign();
+            latestRoomPlayers = [{ uid: mpUser?.uid || 'local', name: localName, team: playerTeam, role: playerClass, ready: isReady, alive: true }];
+            window.remotePlayersList = [];
             setMpStatus(`Connecting ${clean}...`, '#fbbf24'); window.mpOpenRoomModal();
-            if (!(await ensureMultiplayerReady())) { setMpStatus(`Offline / Auth Blocked (${clean})`, '#f87171'); return; }
+
+            if (!(await ensureMultiplayerReady())) { setMpStatus(`Offline / Auth Blocked (${clean})`, '#f87171'); renderRoomModal(); return; }
             [unsubPlayers, unsubRoomMeta, unsubChat].forEach(u => u && u()); clearInterval(mpSyncTimer);
             roomDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'fl44_rooms', clean);
             const playersCol = collection(db, 'artifacts', appId, 'public', 'data', `fl44_room_${clean}_players`);
             myDocRef = doc(db, 'artifacts', appId, 'public', 'data', `fl44_room_${clean}_players`, mpUser.uid);
             chatColRef = collection(db, 'artifacts', appId, 'public', 'data', `fl44_room_${clean}_chat`);
+
             try {
                 const ex = await getDoc(roomDocRef);
                 if (ex.exists()) { const d = ex.data(); roomHostUid = d.hostUid; window.roomMatchConfig = d; lastStartedMatchId = d.matchId || null; if (Array.isArray(d.mapRotation)) selectedMaps = d.mapRotation; if (Array.isArray(d.modeRotation)) selectedModes = d.modeRotation; }
                 else { roomHostUid = mpUser.uid; await setDoc(roomDocRef, { hostUid: mpUser.uid, map: selectedMaps[0], mode: selectedModes[0], mapRotation: selectedMaps, modeRotation: selectedModes, lowGrav, ticketsAllies: 50, ticketsAxis: 50 }, { merge: true }); }
-            } catch (err) { setMpStatus(`Room Sync Error: ${err?.code || 'PERMISSION'}`, '#f87171'); }
-            window.mpSyncNow(true);
-            unsubRoomMeta = onSnapshot(roomDocRef, s => { if (!s.exists()) return; const r = s.data(); window.roomMatchConfig = r; window.applyRemoteVotes?.(r); if (r.hostUid !== mpUser.uid) { if (Array.isArray(r.mapRotation)) selectedMaps = r.mapRotation; if (Array.isArray(r.modeRotation)) selectedModes = r.modeRotation; if (typeof r.ticketsAllies === 'number') { tickets.allies = r.ticketsAllies; tickets.axis = r.ticketsAxis; } if (typeof r.breakthroughStage === 'number') breakthroughStage = r.breakthroughStage; renderRotationGrids('room'); } if (r.matchId && r.matchId !== lastStartedMatchId && r.hostUid !== mpUser.uid) { lastStartedMatchId = r.matchId; startMatch(r); } }, err => setMpStatus(`Room Watch: ${err?.code || 'ERR'}`, '#f87171'));
-            unsubPlayers = onSnapshot(playersCol, snap => { const seen = new Set(), list = [], members = []; snap.forEach(d => { const p = d.data(); if (!p?.uid) return; members.push(p); if (p.uid === mpUser.uid) return; seen.add(p.uid); list.push(p); let rp = remotePlayers.get(p.uid); if (!rp) { const m = makeSoldierMesh(p.team || 'allies'); m.position.set(p.x || 0, Math.max(0, (p.y || 1.75) - 1.75), p.z || 0); scene.add(m); rp = { mesh: m, targetPos: new THREE.Vector3(p.x || 0, Math.max(0, (p.y || 1.75) - 1.75), p.z || 0), targetYaw: (p.yaw || 0) + Math.PI }; remotePlayers.set(p.uid, rp); } rp.mesh.visible = p.alive !== false; rp.targetPos.set(p.x || 0, Math.max(0, (p.y || 1.75) - 1.75), p.z || 0); rp.targetYaw = (p.yaw || 0) + Math.PI; }); remotePlayers.forEach((rp, uid) => { if (!seen.has(uid)) { scene.remove(rp.mesh); remotePlayers.delete(uid); } }); latestRoomPlayers = members; window.remotePlayersList = list; setMpStatus(`Room ${clean} • ${members.length} Online`, '#4ade80'); renderRoomModal(); }, err => setMpStatus(`Players Watch: ${err?.code || 'ERR'}`, '#f87171'));
+                await setDoc(myDocRef, { uid: mpUser.uid, name: localName, team: playerTeam, role: playerClass, ready: isReady, x: +player.pos.x.toFixed(2), y: +player.pos.y.toFixed(2), z: +player.pos.z.toFixed(2), yaw: +player.yaw.toFixed(3), alive: player.alive, kills: player.kills, deaths: player.deaths, updatedAt: Date.now() }, { merge: true });
+            } catch (err) { setMpStatus(`Firestore Error: ${err?.code || err?.message || 'DENIED'}`, '#f87171'); }
+
+            unsubRoomMeta = onSnapshot(roomDocRef, s => {
+                if (!s.exists()) return; const r = s.data(); window.roomMatchConfig = r; window.applyRemoteVotes?.(r);
+                if (r.hostUid !== mpUser.uid) {
+                    if (Array.isArray(r.mapRotation)) selectedMaps = r.mapRotation; if (Array.isArray(r.modeRotation)) selectedModes = r.modeRotation;
+                    if (typeof r.ticketsAllies === 'number') { tickets.allies = r.ticketsAllies; tickets.axis = r.ticketsAxis; }
+                    if (typeof r.breakthroughStage === 'number') breakthroughStage = r.breakthroughStage; renderRotationGrids('room');
+                }
+                if (r.matchId && r.matchId !== lastStartedMatchId && r.hostUid !== mpUser.uid) { lastStartedMatchId = r.matchId; startMatch(r); }
+            }, err => setMpStatus(`Room Watch: ${err?.code || 'ERR'}`, '#f87171'));
+
+            unsubPlayers = onSnapshot(playersCol, snap => {
+                const seen = new Set(), list = [], members = [];
+                snap.forEach(d => {
+                    const p = d.data() || {}, uid = p.uid || d.id, member = { ...p, uid };
+                    members.push(member); if (uid === mpUser.uid) return;
+                    seen.add(uid); list.push(member);
+                    let rp = remotePlayers.get(uid);
+                    if (!rp) { const m = makeSoldierMesh(member.team || 'allies'); m.position.set(member.x || 0, Math.max(0, (member.y || 1.75) - 1.75), member.z || 0); scene.add(m); rp = { mesh: m, targetPos: new THREE.Vector3(member.x || 0, Math.max(0, (member.y || 1.75) - 1.75), member.z || 0), targetYaw: (member.yaw || 0) + Math.PI }; remotePlayers.set(uid, rp); }
+                    rp.mesh.visible = member.alive !== false; rp.targetPos.set(member.x || 0, Math.max(0, (member.y || 1.75) - 1.75), member.z || 0); rp.targetYaw = (member.yaw || 0) + Math.PI;
+                });
+                remotePlayers.forEach((rp, uid) => { if (!seen.has(uid)) { scene.remove(rp.mesh); remotePlayers.delete(uid); } });
+                if (!members.some(m => m.uid === mpUser.uid)) members.unshift({ uid: mpUser.uid, name: getLocalCallsign(), team: playerTeam, role: playerClass, ready: isReady, alive: true });
+                latestRoomPlayers = members; window.remotePlayersList = list;
+                setMpStatus(`Room ${clean} • ${members.length} Online`, '#4ade80'); renderRoomModal();
+            }, err => { setMpStatus(`Players Watch: ${err?.code || 'ERR'}`, '#f87171'); renderRoomModal(); });
+
             const seenChat = new Set();
-            unsubChat = onSnapshot(query(chatColRef, limit(25)), snap => { snap.docChanges().forEach(ch => { if (ch.type !== 'added' || seenChat.has(ch.doc.id)) return; seenChat.add(ch.doc.id); const c = ch.doc.data(); if (!c || c.uid === mpUser.uid) return; addChatMessage(c.sender || 'Player', c.team || 'allies', c.msg || '', true); }); }, () => {});
+            unsubChat = onSnapshot(query(chatColRef, limit(25)), snap => {
+                snap.docChanges().forEach(ch => { if (ch.type !== 'added' || seenChat.has(ch.doc.id)) return; seenChat.add(ch.doc.id); const c = ch.doc.data(); if (!c || c.uid === mpUser.uid) return; addChatMessage(c.sender || 'Player', c.team || 'allies', c.msg || '', true); });
+            }, () => {});
+
             mpSyncTimer = setInterval(() => window.mpSyncNow(false), 80);
         }
+
         document.getElementById('btn-create-room').onclick = () => connectToRoom(randomRoomCode());
         document.getElementById('btn-join-room').onclick = () => connectToRoom(document.getElementById('input-join-room').value);
         document.getElementById('btn-toggle-ready').onclick = () => window.mpSetReady(!isReady);
